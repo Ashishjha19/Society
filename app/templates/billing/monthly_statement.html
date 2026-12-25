@@ -1,0 +1,74 @@
+{% extends "shared/base.html" %}
+{% block title %}Monthly Statement{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+  <h1 class="text-2xl font-bold dark:text-slate-100">
+    {{ "Monthly Maintenance Report" if is_admin_view else "My Monthly Statement" }}
+  </h1>
+  <form method="GET" class="flex items-center gap-2">
+    <input type="month" name="month" value="{{ month_start.strftime('%Y-%m') }}"
+           onchange="this.form.submit()"
+           class="border dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded px-3 py-1.5 text-sm">
+    {% if is_admin_view %}
+    <a href="{{ url_for('billing.export_monthly_statement', month=month_start.strftime('%Y-%m')) }}"
+       class="bg-slate-200 dark:bg-slate-600 dark:text-slate-100 text-sm rounded px-4 py-1.5">Export CSV</a>
+    {% endif %}
+  </form>
+</div>
+
+<p class="text-sm text-slate-500 dark:text-slate-400 mb-4">
+  {{ month_start.strftime('%B %Y') }} ({{ month_start.strftime('%d %b') }} – {{ month_end.strftime('%d %b %Y') }})
+  {% if not is_admin_view %}— showing only your own flat(s).{% endif %}
+</p>
+
+<div class="grid grid-cols-3 gap-4 mb-6">
+  <div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow p-4">
+    <div class="text-xs text-slate-500 dark:text-slate-400">Total Billed</div>
+    <div class="text-xl font-bold dark:text-slate-100">₹{{ "{:,.0f}".format(total_billed) }}</div>
+  </div>
+  <div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow p-4">
+    <div class="text-xs text-slate-500 dark:text-slate-400">Total Paid</div>
+    <div class="text-xl font-bold text-emerald-600">₹{{ "{:,.0f}".format(total_paid) }}</div>
+  </div>
+  <div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow p-4">
+    <div class="text-xs text-slate-500 dark:text-slate-400">Total Due</div>
+    <div class="text-xl font-bold text-red-600">₹{{ "{:,.0f}".format(total_due) }}</div>
+  </div>
+</div>
+
+<div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow overflow-x-auto">
+  <table class="w-full text-sm">
+    <thead class="bg-slate-100 dark:bg-slate-700 text-left">
+      <tr>
+        {% if is_admin_view %}<th class="p-2">Flat</th>{% endif %}
+        <th class="p-2">Bill No.</th><th>Period</th>
+        <th class="text-right">Billed</th><th class="text-right">Paid</th>
+        <th class="text-right">Balance</th><th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for b in bills %}
+      <tr class="border-b dark:border-slate-700">
+        {% if is_admin_view %}<td class="p-2 dark:text-slate-200">{{ b.flat.display_name }}</td>{% endif %}
+        <td class="p-2 dark:text-slate-200"><a href="{{ url_for('billing.bill_detail', bill_id=b.id) }}" class="text-sky-600 dark:text-sky-400">{{ b.bill_number }}</a></td>
+        <td class="dark:text-slate-200">{{ b.period_start.strftime('%d %b') }} – {{ b.period_end.strftime('%d %b') }}</td>
+        <td class="text-right dark:text-slate-200">₹{{ "{:,.2f}".format(b.total_amount) }}</td>
+        <td class="text-right dark:text-slate-200">₹{{ "{:,.2f}".format(b.amount_paid) }}</td>
+        <td class="text-right {{ 'text-red-600' if b.balance_due > 0 else 'dark:text-slate-200' }}">₹{{ "{:,.2f}".format(b.balance_due) }}</td>
+        <td>
+          <span class="px-2 py-0.5 rounded text-xs
+            {% if b.status.value == 'paid' %}bg-emerald-100 text-emerald-700
+            {% elif b.status.value == 'overdue' %}bg-red-100 text-red-700
+            {% elif b.status.value == 'partial' %}bg-sky-100 text-sky-700
+            {% else %}bg-amber-100 text-amber-700{% endif %}">{{ b.status.value }}</span>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="{{ 7 if is_admin_view else 6 }}" class="p-4 text-center text-slate-400 dark:text-slate-500">
+        No bills for this month.
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

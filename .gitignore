@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+dev.db
+*.sqlite3
+instance/
+app/static/uploads/*
+!app/static/uploads/.gitkeep
+data/byelaws/*.pdf
+data/faiss_index_local/*
+!data/faiss_index_local/.gitkeep
+.DS_Store
+*.log

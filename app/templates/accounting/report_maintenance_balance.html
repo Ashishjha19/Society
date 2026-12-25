@@ -1,0 +1,26 @@
+{% extends "shared/base.html" %}
+{% block title %}Balance of Maintenance{% endblock %}
+{% block content %}
+<a href="{{ url_for('accounting.reports_home') }}" class="text-sm text-sky-600 dark:text-sky-400">← All reports</a>
+<h1 class="text-2xl font-bold mt-2 mb-1 dark:text-slate-100">Balance of Maintenance — as of now</h1>
+<p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Read straight from each flat's ledger, so it already reflects payments, advances and adjustments.</p>
+<div class="grid grid-cols-2 gap-4 mb-6">
+  <div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow p-4"><div class="text-xs text-slate-500 dark:text-slate-400">Total Outstanding</div><div class="text-xl font-bold text-red-600">₹{{ "{:,.2f}".format(total_outstanding) }}</div></div>
+  <div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow p-4"><div class="text-xs text-slate-500 dark:text-slate-400">Total Advance Held</div><div class="text-xl font-bold text-emerald-600">₹{{ "{:,.2f}".format(total_advance) }}</div></div>
+</div>
+<div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow overflow-x-auto">
+<table class="w-full text-sm">
+  <thead class="bg-slate-100 dark:bg-slate-700 text-left"><tr><th class="p-2">Flat</th><th>Owner</th><th class="text-right">Outstanding</th><th class="text-right">Advance</th><th class="text-right">Net</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr class="border-b dark:border-slate-700">
+    <td class="p-2 font-medium dark:text-slate-200">{{ r.flat.display_name }}</td>
+    <td class="dark:text-slate-200">{{ r.flat.owner.name if r.flat.owner else "—" }}</td>
+    <td class="text-right {{ 'text-red-600' if r.outstanding > 0 else 'dark:text-slate-400' }}">₹{{ "{:,.2f}".format(r.outstanding) }}</td>
+    <td class="text-right {{ 'text-emerald-600' if r.advance > 0 else 'dark:text-slate-400' }}">₹{{ "{:,.2f}".format(r.advance) }}</td>
+    <td class="text-right dark:text-slate-200">₹{{ "{:,.2f}".format(r.net) }}</td>
+  </tr>
+  {% else %}<tr><td colspan="5" class="p-4 text-center text-slate-400">No flats yet.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "shared/base.html" %}
+{% block title %}Run Monthly Billing{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6 dark:text-slate-100">Run Monthly Billing (Double-Entry)</h1>
+<p class="text-sm text-slate-500 dark:text-slate-400 mb-4">
+  Posts one balanced journal entry per selected flat: Debit Member Receivable, Credit Maintenance Income,
+  Credit Sinking Fund. Any existing advance credit is automatically drawn down first. The whole batch is
+  one transaction — if any flat fails, nothing in this run is posted.
+</p>
+
+<form method="POST" class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow p-4 space-y-4" x-data="{ all: true }">
+  <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">Transaction Date</label>
+      <input type="date" name="transaction_date" value="{{ today.strftime('%Y-%m-%d') }}" required
+             class="mt-1 w-full border rounded px-3 py-2 text-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white">
+    </div>
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">Maintenance Charge (₹)</label>
+      <input type="number" step="0.01" name="maintenance_charge" required value="3000"
+             class="mt-1 w-full border rounded px-3 py-2 text-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white">
+    </div>
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">Sinking Fund Contribution (₹)</label>
+      <input type="number" step="0.01" name="sinking_fund_contribution" required value="300"
+             class="mt-1 w-full border rounded px-3 py-2 text-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white">
+    </div>
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">Non-Occupancy Charge (₹)</label>
+      <input type="number" step="0.01" name="non_occupancy_charge" value="0"
+             class="mt-1 w-full border rounded px-3 py-2 text-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white">
+      <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Only applied to flats marked "not occupied".</p>
+    </div>
+  </div>
+
+  <div>
+    <label class="flex items-center gap-2 text-sm font-medium mb-2 dark:text-slate-200">
+      <input type="checkbox" x-model="all"> Bill all flats
+    </label>
+    <div x-show="!all" class="grid grid-cols-2 md:grid-cols-4 gap-2 max-h-64 overflow-y-auto border dark:border-slate-600 rounded p-3">
+      {% for f in flats %}
+      <label class="flex items-center gap-2 text-sm dark:text-slate-200">
+        <input type="checkbox" name="flat_ids" value="{{ f.id }}"> {{ f.display_name }}
+      </label>
+      {% endfor %}
+    </div>
+  </div>
+
+  <button class="bg-[#1e3a5f] text-white rounded px-6 py-2 text-sm font-semibold">Post Journal Entries</button>
+</form>
+{% endblock %}

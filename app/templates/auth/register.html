@@ -1,0 +1,51 @@
+{% extends "shared/base.html" %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<div class="sb-card max-w-sm mx-auto mt-10 bg-white dark:bg-slate-800 rounded-xl shadow p-6">
+  <h1 class="text-xl font-bold text-[#1e3a5f] dark:text-sky-300 mb-6">Join Your Society</h1>
+  <form method="POST" class="space-y-4" x-data="{ showPw: false }">
+    {{ form.hidden_tag() }}
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">Society Name</label>
+      {{ form.society_name(class="mt-1 w-full border rounded px-3 py-2 text-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white", placeholder="Exact name as registered by your society's Admin") }}
+      {% for error in form.society_name.errors %}<p class="text-red-500 text-xs mt-1">{{ error }}</p>{% endfor %}
+    </div>
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">Full Name</label>
+      {{ form.name(class="mt-1 w-full border rounded px-3 py-2 text-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white") }}
+      {% for error in form.name.errors %}<p class="text-red-500 text-xs mt-1">{{ error }}</p>{% endfor %}
+    </div>
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">Email</label>
+      {{ form.email(class="mt-1 w-full border rounded px-3 py-2 text-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white") }}
+      {% for error in form.email.errors %}<p class="text-red-500 text-xs mt-1">{{ error }}</p>{% endfor %}
+    </div>
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">Phone</label>
+      {{ form.phone(class="mt-1 w-full border rounded px-3 py-2 text-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white") }}
+    </div>
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">Password</label>
+      <div class="relative mt-1">
+        {{ form.password(class="w-full border rounded px-3 py-2 text-sm pr-16 dark:bg-slate-700 dark:border-slate-600 dark:text-white", **{"x-bind:type": "showPw ? 'text' : 'password'"}) }}
+        <button type="button" @click="showPw = !showPw"
+                class="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-sky-600 dark:text-sky-400 font-medium">
+          <span x-text="showPw ? 'Hide' : 'Show'"></span>
+        </button>
+      </div>
+      <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Min 8 characters, at least one letter and one number.</p>
+      {% for error in form.password.errors %}<p class="text-red-500 text-xs mt-1">{{ error }}</p>{% endfor %}
+    </div>
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">Confirm Password</label>
+      {{ form.confirm(class="mt-1 w-full border rounded px-3 py-2 text-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white", **{"x-bind:type": "showPw ? 'text' : 'password'"}) }}
+      {% for error in form.confirm.errors %}<p class="text-red-500 text-xs mt-1">{{ error }}</p>{% endfor %}
+    </div>
+    {{ form.submit(class="w-full bg-[#1e3a5f] text-white rounded py-2 text-sm font-semibold") }}
+  </form>
+  <p class="text-sm text-slate-500 dark:text-slate-400 mt-4 text-center">
+    Already registered? <a href="{{ url_for('auth.login') }}" class="text-sky-600 font-medium">Sign in</a>
+  </p>
+  <p class="text-xs text-slate-400 mt-4">Note: An Admin will link your account to your Flat/Shop before bills appear.</p>
+</div>
+{% endblock %}

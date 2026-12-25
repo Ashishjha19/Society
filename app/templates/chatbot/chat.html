@@ -1,0 +1,198 @@
+{% extends "shared/base.html" %}
+{% block title %}ByeLaw AI Assistant{% endblock %}
+{% block content %}
+<div x-data="chatApp()" class="max-w-3xl mx-auto">
+  <div class="flex items-center justify-between mb-4">
+    <h1 class="text-2xl font-bold text-slate-800 dark:text-white dark:text-slate-100">📖 ByeLaw AI Assistant</h1>
+    <div class="flex items-center gap-2">
+      <button @click="clearChat" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm font-medium transition">
+        Clear Chat
+      </button>
+      <select x-model="language" class="border rounded px-2 py-1 text-sm bg-white dark:bg-slate-800 dark:border-slate-600 dark:text-slate-200">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी (Hindi)</option>
+        <option value="mr">मराठी (Marathi)</option>
+      </select>
+    </div>
+  </div>
+  <p class="text-sm text-slate-500 dark:text-slate-400 mb-2">
+    Ask about Maharashtra Co-operative Societies Act, 1960 / Model Bye-laws 2014. Answers cite the
+    Bye-law number and page from the uploaded PDF(s).
+  </p>
+
+  {% if current_user.is_committee() %}
+  <!-- Document Upload Section (committee/admin only — rebuilds the shared knowledge base) -->
+  <div class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-600 p-3 rounded-lg mb-4 flex items-center justify-between text-sm flex-wrap gap-2 dark:border-slate-700">
+    <div>
+      <span class="font-semibold text-slate-700 dark:text-slate-200">Add Society Document:</span>
+      <span class="text-slate-500 dark:text-slate-400 text-xs ml-1">(Upload related PDF bye-laws/amendments)</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <input type="file" x-ref="docFile" accept=".pdf" class="text-xs border dark:border-slate-600 rounded p-1 bg-white dark:bg-slate-700 dark:text-slate-200 dark:bg-slate-800">
+      <button @click="uploadDoc" :disabled="uploading" class="bg-[#1e3a5f] hover:bg-blue-900 text-white px-3 py-1 rounded text-xs font-semibold disabled:opacity-50">
+        <span x-show="!uploading">Upload &amp; Index</span>
+        <span x-show="uploading">Processing…</span>
+      </button>
+    </div>
+  </div>
+  <p class="text-xs text-amber-600 dark:text-amber-400 mb-4">
+    ⚠️ This adds to the shared knowledge base used by the ByeLaw AI chatbot. Rebuilding the index
+    can take a little while for large PDFs — please wait for the confirmation message.
+  </p>
+  {% endif %}
+
+  <div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow p-4 h-[24rem] overflow-y-auto space-y-4" x-ref="scrollbox">
+    <template x-for="msg in messages" :key="msg.id">
+      <div>
+        <div class="flex justify-end">
+          <div class="bg-[#1e3a5f] text-white rounded-2xl rounded-br-sm px-4 py-2 text-sm max-w-[80%]" x-text="msg.question"></div>
+        </div>
+        <div class="flex justify-start mt-2">
+          <div class="bg-slate-100 dark:bg-slate-700 dark:text-slate-100 rounded-2xl rounded-bl-sm px-4 py-2 text-sm max-w-[85%] whitespace-pre-line" x-html="msg.answerHtml"></div>
+        </div>
+      </div>
+    </template>
+    <div x-show="loading" class="text-xs text-slate-400 dark:text-slate-500">Thinking…</div>
+    <div x-show="!loading && messages.length === 0" class="text-xs text-slate-400 dark:text-slate-500 text-center pt-16">
+      Ask a question below to get started.
+    </div>
+  </div>
+
+  <form @submit.prevent="ask" class="mt-4 flex gap-2 items-end">
+    <div class="flex-1">
+      <div x-show="attachedFile" x-cloak class="mb-1.5 flex items-center gap-2 text-xs bg-slate-100 dark:bg-slate-700 dark:text-slate-200 rounded-full px-3 py-1 w-fit">
+        <span x-text="attachedFileIcon"></span>
+        <span x-text="attachedFileName" class="truncate max-w-[180px]"></span>
+        <button type="button" @click="clearAttachment" class="text-red-500 font-bold">✕</button>
+      </div>
+      <input x-model="question" placeholder="e.g. What is the procedure for transfer of a flat? — or attach a file below"
+             class="w-full border dark:border-slate-600 rounded-full px-4 py-2 text-sm bg-white dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500" required>
+    </div>
+    <input type="file" x-ref="attachInput" accept=".pdf,.png,.jpg,.jpeg,.webp,.gif" class="hidden" @change="onAttachChange">
+    <button type="button" @click="$refs.attachInput.click()"
+            class="shrink-0 border dark:border-slate-600 bg-white dark:bg-slate-800 dark:text-slate-200 rounded-full w-10 h-10 flex items-center justify-center text-lg"
+            title="Attach a document or image to ask about">📎</button>
+    <button class="shrink-0 bg-[#1e3a5f] text-white rounded-full px-6 py-2 text-sm font-semibold">Ask</button>
+  </form>
+  <p class="text-xs text-slate-400 dark:text-slate-500 mt-1.5">
+    📎 Attach a PDF or image (PNG/JPG/WEBP/GIF) to ask a question about that specific file — separate from the shared Bye-laws knowledge base above.
+  </p>
+
+  <div class="mt-6 flex flex-wrap gap-2 text-xs">
+    <button @click="question='What is the procedure for admission of a new member?'" class="bg-slate-100 dark:bg-slate-700 dark:text-slate-200 px-3 py-1 rounded-full">New member admission</button>
+    <button @click="question='How much sinking fund should be collected as per bye-laws?'" class="bg-slate-100 dark:bg-slate-700 dark:text-slate-200 px-3 py-1 rounded-full">Sinking fund %</button>
+    <button @click="question='What is the penalty for late payment of maintenance?'" class="bg-slate-100 dark:bg-slate-700 dark:text-slate-200 px-3 py-1 rounded-full">Late payment penalty</button>
+  </div>
+</div>
+
+<script>
+function chatApp() {
+  return {
+    question: "",
+    language: "en",
+    loading: false,
+    uploading: false,
+    attachedFile: null,
+    attachedFileName: "",
+    attachedFileIcon: "📄",
+    messages: [
+      {% for h in history|reverse %}
+      { id: {{ h.id }}, question: {{ h.question|tojson }}, answerHtml: {{ h.answer|tojson }}.replace(/\n/g, "<br>") },
+      {% endfor %}
+    ],
+    onAttachChange() {
+      const f = this.$refs.attachInput.files[0];
+      if (!f) return;
+      this.attachedFile = f;
+      this.attachedFileName = f.name;
+      this.attachedFileIcon = /\.(png|jpe?g|webp|gif)$/i.test(f.name) ? "🖼️" : "📄";
+    },
+    clearAttachment() {
+      this.attachedFile = null;
+      this.attachedFileName = "";
+      this.$refs.attachInput.value = "";
+    },
+    async ask() {
+      const q = this.question.trim();
+      if (!q) return;
+      this.question = "";
+      this.loading = true;
+      const attachment = this.attachedFile;
+      const attachmentLabel = attachment ? `${this.attachedFileIcon} ${this.attachedFileName}: ` : "";
+      this.clearAttachment();
+      try {
+        let res, data;
+        if (attachment) {
+          const formData = new FormData();
+          formData.append("question", q);
+          formData.append("language", this.language);
+          formData.append("file", attachment);
+          res = await fetch("{{ url_for('chatbot.ask_with_file') }}", { method: "POST", body: formData });
+        } else {
+          res = await fetch("{{ url_for('chatbot.ask') }}", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question: q, language: this.language }),
+          });
+        }
+        data = await res.json();
+        if (res.ok) {
+          this.messages.push({ id: data.log_id, question: attachmentLabel + q, answerHtml: data.answer.replace(/\n/g, "<br>") });
+        } else {
+          this.messages.push({ id: Date.now(), question: attachmentLabel + q, answerHtml: "⚠️ " + (data.error || "Something went wrong.") });
+        }
+      } catch (e) {
+        this.messages.push({ id: Date.now(), question: attachmentLabel + q, answerHtml: "⚠️ Network error." });
+      } finally {
+        this.loading = false;
+        this.$nextTick(() => { this.$refs.scrollbox.scrollTop = this.$refs.scrollbox.scrollHeight; });
+      }
+    },
+    async uploadDoc() {
+      const fileInput = this.$refs.docFile;
+      if (!fileInput.files.length) {
+        alert("Please select a PDF file first.");
+        return;
+      }
+      const formData = new FormData();
+      formData.append("file", fileInput.files[0]);
+
+      this.uploading = true;
+      try {
+        const res = await fetch("{{ url_for('chatbot.upload_document') }}", {
+          method: "POST",
+          body: formData
+        });
+        const data = await res.json();
+        if (res.ok) {
+          alert(data.message);
+          fileInput.value = "";
+        } else {
+          alert("Error: " + (data.error || "Failed to upload file."));
+        }
+      } catch (e) {
+        alert("Network error during file upload.");
+      } finally {
+        this.uploading = false;
+      }
+    },
+    async clearChat() {
+      if (!confirm("Are you sure you want to clear the chat history?")) return;
+      try {
+        const res = await fetch("{{ url_for('chatbot.clear_history') }}", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" }
+        });
+        if (res.ok) {
+          this.messages = [];
+        } else {
+          alert("Failed to clear chat history.");
+        }
+      } catch (e) {
+        alert("Network error while clearing chat.");
+      }
+    }
+  };
+}
+</script>
+{% endblock %}

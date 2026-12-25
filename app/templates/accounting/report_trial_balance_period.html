@@ -1,0 +1,32 @@
+{% extends "shared/base.html" %}
+{% block title %}Trial Balance (Period){% endblock %}
+{% block content %}
+<a href="{{ url_for('accounting.reports_home') }}" class="text-sm text-sky-600 dark:text-sky-400">← All reports</a>
+<h1 class="text-2xl font-bold mt-2 mb-4 dark:text-slate-100">Trial Balance — {{ label }}</h1>
+<form method="GET" class="flex flex-wrap items-end gap-3 mb-6 text-sm" x-data="{ mode: '{{ mode }}' }">
+  <select name="mode" x-model="mode" class="border rounded px-3 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100">
+    <option value="asof">Cumulative as of a date</option>
+    <option value="month">Activity for one month</option>
+  </select>
+  <input type="date" name="as_of" value="{{ as_of_value }}" x-show="mode === 'asof'" class="border rounded px-3 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100">
+  <input type="month" name="month" value="{{ month_value }}" x-show="mode === 'month'" x-cloak class="border rounded px-3 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100">
+  <button class="bg-[#1e3a5f] text-white rounded px-4 py-1.5">View</button>
+</form>
+{% if total_debit == total_credit %}
+<div class="bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-300 rounded-xl px-4 py-3 mb-4 text-sm">✓ Debits equal credits for this view.</div>
+{% else %}
+<div class="bg-red-50 dark:bg-red-900/30 border border-red-300 text-red-800 dark:text-red-300 rounded-xl px-4 py-3 mb-4 text-sm">⚠ Debits and credits do not match — this should never happen.</div>
+{% endif %}
+<div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow overflow-x-auto">
+<table class="w-full text-sm">
+  <thead class="bg-slate-100 dark:bg-slate-700 text-left"><tr><th class="p-2">Code</th><th>Account</th><th>Type</th><th class="text-right">Debit</th><th class="text-right">Credit</th></tr></thead>
+  <tbody>
+  {% for r in rows if r.debit_balance or r.credit_balance %}
+  <tr class="border-b dark:border-slate-700"><td class="p-2">{{ r.code }}</td><td class="dark:text-slate-200">{{ r.name }}</td><td class="text-xs text-slate-400">{{ r.type|title }}</td>
+    <td class="text-right dark:text-slate-200">{{ "₹{:,.2f}".format(r.debit_balance) if r.debit_balance else "" }}</td>
+    <td class="text-right dark:text-slate-200">{{ "₹{:,.2f}".format(r.credit_balance) if r.credit_balance else "" }}</td></tr>
+  {% else %}<tr><td colspan="5" class="p-4 text-center text-slate-400">No activity in this period.</td></tr>{% endfor %}
+  <tr class="font-bold bg-slate-50 dark:bg-slate-700/50"><td class="p-2" colspan="3">TOTAL</td><td class="text-right dark:text-slate-100">₹{{ "{:,.2f}".format(total_debit) }}</td><td class="text-right dark:text-slate-100">₹{{ "{:,.2f}".format(total_credit) }}</td></tr>
+  </tbody>
+</table></div>
+{% endblock %}

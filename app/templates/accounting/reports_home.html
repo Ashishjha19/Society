@@ -1,0 +1,29 @@
+{% extends "shared/base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-2 dark:text-slate-100">Reports</h1>
+<p class="text-sm text-slate-500 dark:text-slate-400 mb-6">Periodic accounting and society reports, all drawn from the double-entry ledger.</p>
+
+{% if unsynced_count > 0 %}
+<div class="bg-amber-50 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 rounded-xl px-4 py-3 mb-6 text-sm">
+  ⚠️ {{ unsynced_count }} older bill(s) were generated before ledger sync existed and have no journal entry, so they are not reflected in these reports.
+</div>
+{% endif %}
+
+<div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+  {% set cards = [
+    ('accounting.report_maintenance_balance', '💰 Balance of Maintenance', 'What every flat owes (or has paid in advance) right now.'),
+    ('accounting.report_trial_balance_period', '⚖️ Trial Balance (Month / As-of)', 'Month-by-month activity, or cumulative balance on any date.'),
+    ('accounting.report_income_expenditure', '📊 Income & Expenditure', 'Monthly surplus or deficit — the standard AGM statement.'),
+    ('accounting.report_monthly_expense', '🧾 Monthly Expense Bills', 'Every vendor expense booked in a chosen month.'),
+    ('accounting.report_journal_entries_filtered', '📒 Journal Entries Register', 'Filter by date range and transaction type.'),
+    ('accounting.report_active_users', '👥 Active Users', 'Active vs inactive accounts, grouped by role.'),
+  ] %}
+  {% for endpoint, title, desc in cards %}
+  <a href="{{ url_for(endpoint) }}" class="sb-card block bg-white dark:bg-slate-800 rounded-xl shadow p-5">
+    <div class="font-semibold dark:text-slate-100">{{ title }}</div>
+    <div class="text-sm text-slate-500 dark:text-slate-400 mt-1">{{ desc }}</div>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "shared/base.html" %}
+{% block title %}Privacy Policy{% endblock %}
+{% block content %}
+<div class="sb-card max-w-2xl mx-auto bg-white dark:bg-slate-800 rounded-xl shadow p-6">
+  <h1 class="text-2xl font-bold mb-6 dark:text-white">Privacy Policy</h1>
+
+  <div class="space-y-4 text-sm text-slate-600 dark:text-slate-300">
+    <p>
+      SocietyByLaw ("the App") is operated on behalf of your housing society ("the Society") to
+      manage maintenance billing, grievances, and society records. This policy explains what
+      information is collected and how it is used.
+    </p>
+
+    <h2 class="font-semibold text-slate-800 dark:text-white pt-2 dark:text-slate-100">Information We Collect</h2>
+    <p>
+      Name, email address, phone number, flat/shop details, and any content you submit (e.g.
+      grievance tickets, photos, payment records) as part of using the App. If you use the
+      ByeLaw AI Assistant, your questions and the AI's answers are logged so the Managing
+      Committee can review chatbot usage.
+    </p>
+
+    <h2 class="font-semibold text-slate-800 dark:text-white pt-2 dark:text-slate-100">How Information Is Used</h2>
+    <p>
+      Solely to operate the Society's day-to-day administration: generating and tracking
+      maintenance bills, managing grievances, sending notices, and maintaining records required
+      under the Maharashtra Co-operative Societies Act, 1960. Data is not sold or shared with
+      third parties for advertising purposes.
+    </p>
+
+    <h2 class="font-semibold text-slate-800 dark:text-white pt-2 dark:text-slate-100">Multi-Society Data Isolation</h2>
+    <p>
+      This App may host multiple societies on shared infrastructure. Each society's data (members,
+      flats, bills, grievances, and rules) is logically isolated and accessible only to that
+      society's own members and administrators — no data is visible across different societies.
+    </p>
+
+    <h2 class="font-semibold text-slate-800 dark:text-white pt-2 dark:text-slate-100">AI Assistant</h2>
+    <p>
+      The ByeLaw AI Assistant answers questions using an uploaded copy of the Model Bye-laws and
+      a third-party AI service (Groq or Hugging Face) to generate responses. Questions you type
+      are sent to that provider to generate an answer; no financial or payment information is
+      sent to the AI provider.
+    </p>
+
+    <h2 class="font-semibold text-slate-800 dark:text-white pt-2 dark:text-slate-100">Your Rights</h2>
+    <p>
+      You may request correction of your name/phone via your Profile page, or contact your
+      Society's Managing Committee via the Contact Us page for any other data requests, including
+      account deletion.
+    </p>
+
+    <h2 class="font-semibold text-slate-800 dark:text-white pt-2 dark:text-slate-100">Security</h2>
+    <p>
+      Passwords are stored using industry-standard salted hashing (never in plain text). Optional
+      two-step verification (TOTP) is available from Profile → Security. Sensitive administrative
+      actions by secondary admins require approval from the Society's Primary Admin.
+    </p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "shared/base.html" %}
+{% block title %}{{ g.ticket_no }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('grievance.list_grievances') }}" class="text-sm text-sky-600">← Back to grievances</a>
+
+<div class="sb-card bg-white rounded-xl shadow p-5 mt-4 dark:bg-slate-800">
+  <div class="flex items-start justify-between">
+    <div>
+      <h1 class="text-xl font-bold">{{ g.subject }}</h1>
+      <div class="text-xs text-slate-500 mt-1 dark:text-slate-400">
+        {{ g.ticket_no }} · {{ g.category }} · Flat: {{ g.flat.display_name if g.flat else "Common area" }} ·
+        Raised by {{ g.raised_by.name }} on {{ g.created_at.strftime('%d %b %Y') }} · {{ g.days_open() }} day(s) open
+      </div>
+    </div>
+    <span class="px-3 py-1 rounded-full text-xs {% if g.status.value == 'resolved' %}bg-emerald-100 text-emerald-700 {% elif g.status.value == 'escalated' %}bg-red-100 text-red-700 {% elif g.status.value == 'in_progress' %}bg-sky-100 text-sky-700 {% else %}bg-amber-100 text-amber-700{% endif %}">
+      {{ g.status.value|replace('_',' ')|title }}
+    </span>
+  </div>
+
+  <p class="mt-4 text-sm text-slate-700 dark:text-slate-200">{{ g.description }}</p>
+
+  {% if g.photo_path %}
+  <img src="{{ url_for('static', filename=g.photo_path) }}" class="mt-4 max-h-72 rounded-lg border dark:border-slate-600">
+  {% endif %}
+
+  {% if current_user.is_committee() %}
+  <form method="POST" action="{{ url_for('grievance.update_status', ticket_id=g.id) }}" class="mt-5 flex flex-wrap gap-2 items-center border-t pt-4 dark:border-slate-700">
+    <label class="text-sm font-medium">Update status:</label>
+    <select name="status" class="border rounded px-2 py-1 text-sm dark:border-slate-600">
+      {% for s in GrievanceStatusEnum %}
+      <option value="{{ s.value }}" {% if g.status == s %}selected{% endif %}>{{ s.value|replace('_',' ')|title }}</option>
+      {% endfor %}
+    </select>
+    <button class="bg-[#1e3a5f] text-white text-sm rounded px-4 py-1.5">Update</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="sb-card bg-white rounded-xl shadow p-5 mt-4 dark:bg-slate-800">
+  <h2 class="font-semibold mb-3">Comments</h2>
+  <div class="space-y-3 mb-4">
+    {% for c in g.comments %}
+    <div class="text-sm border-b pb-2 dark:border-slate-700">
+      <span class="font-medium">{{ c.author.name }}</span>
+      <span class="text-xs text-slate-400">{{ c.created_at.strftime('%d %b %Y %H:%M') }}</span>
+      <p class="mt-1">{{ c.comment }}</p>
+    </div>
+    {% else %}
+    <p class="text-sm text-slate-400">No comments yet.</p>
+    {% endfor %}
+  </div>
+  <form method="POST" action="{{ url_for('grievance.add_comment', ticket_id=g.id) }}" class="flex gap-2">
+    <input name="comment" placeholder="Add a comment..." required class="flex-1 border rounded px-3 py-2 text-sm dark:border-slate-600">
+    <button class="bg-slate-200 rounded px-4 text-sm dark:bg-slate-600">Post</button>
+  </form>
+</div>
+{% endblock %}

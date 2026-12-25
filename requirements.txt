@@ -1,0 +1,53 @@
+# --- Core web ---
+Flask==3.0.3
+Flask-Login==0.6.3
+Flask-SQLAlchemy==3.1.1
+Flask-Migrate==4.0.7
+Flask-WTF==1.2.1
+WTForms==3.1.2
+email-validator==2.1.1
+python-dotenv==1.0.1
+gunicorn==22.0.0
+psycopg2-binary==2.9.9
+Werkzeug==3.0.3
+
+# --- PDF / QR / Mail ---
+reportlab==4.2.0
+qrcode==7.4.2
+Pillow==10.3.0
+PyPDF2==3.0.1
+Flask-Mail==0.9.1
+
+# --- Two-factor authentication ---
+pyotp==2.9.0
+
+# --- Bulk user import ---
+openpyxl==3.1.5
+
+# --- AI / RAG (chatbot module) ---
+# NOTE: previously used langchain + langchain-community as wrappers around
+# FAISS/embeddings; that dependency has been removed in favor of calling
+# faiss, sentence-transformers, and pypdf directly (same result, lighter
+# and faster to install — langchain/langchain-community pulled in a lot of
+# transitive dependencies this app never used).
+pypdf==4.2.0
+faiss-cpu==1.8.0
+sentence-transformers==2.7.0
+transformers==4.42.3
+huggingface-hub>=0.31.0,<2.0.0
+# NOTE: as of 2026, Hugging Face's Inference API moved from the old
+# api-inference.huggingface.co domain to router.huggingface.co. Versions of
+# huggingface-hub older than 0.31 hardcode the old (now-retired) domain and
+# will fail with a DNS/connection error. If you already have an older
+# version installed, upgrade with:
+#   pip install --upgrade "huggingface-hub>=0.31.0,<2.0.0"
+torch==2.3.1 --index-url https://download.pytorch.org/whl/cpu
+# bitsandbytes is only needed if you self-host the 4-bit Llama model on a GPU box.
+# On Render free tier (CPU only) the chatbot module calls the HF Inference API instead
+# (see app/chatbot/rag.py) — bitsandbytes is NOT installed by default to keep the
+# free-tier image small. Uncomment below if you deploy on your own GPU machine.
+# bitsandbytes==0.43.1
+
+# --- Utilities ---
+requests==2.32.3
+python-dateutil==2.9.0.post0

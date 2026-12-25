@@ -1,0 +1,46 @@
+{% extends "shared/base.html" %}
+{% block title %}{{ entry.voucher_no }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('accounting.journal_entries') }}" class="text-sm text-sky-600 dark:text-sky-400">← Back to journal entries</a>
+
+<div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow p-5 mt-4">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-bold font-mono dark:text-slate-100">{{ entry.voucher_no }}</h1>
+      <div class="text-sm text-slate-500 dark:text-slate-400 mt-1">{{ entry.narration }}</div>
+      <div class="text-xs text-slate-400 dark:text-slate-500 mt-1">
+        {{ entry.transaction_date.strftime('%d %b %Y') }}
+        {% if entry.created_by %} · Posted by {{ entry.created_by.name }}{% endif %}
+        {% if entry.reference_type %} · Source: {{ entry.reference_type|replace('_',' ')|title }}{% endif %}
+      </div>
+    </div>
+    <div class="flex flex-col items-end gap-1">
+      <span class="px-3 py-1 rounded-full text-xs {{ 'bg-emerald-100 text-emerald-700' if entry.is_balanced else 'bg-red-100 text-red-700' }}">
+        {{ "✓ Balanced" if entry.is_balanced else "⚠ Unbalanced" }}
+      </span>
+      <span class="px-3 py-1 rounded-full text-xs bg-sky-100 text-sky-700">{{ entry.status.value }}</span>
+    </div>
+  </div>
+
+  <table class="w-full text-sm mt-5">
+    <thead class="bg-slate-100 dark:bg-slate-700 text-left">
+      <tr><th class="p-2">Ledger Account</th><th>Description</th><th class="text-right">Debit</th><th class="text-right">Credit</th></tr>
+    </thead>
+    <tbody>
+      {% for item in entry.items %}
+      <tr class="border-b dark:border-slate-700">
+        <td class="p-2 dark:text-slate-200">{{ item.ledger_account.code }} — {{ item.ledger_account.name }}</td>
+        <td class="text-xs text-slate-500 dark:text-slate-400">{{ item.description or "—" }}</td>
+        <td class="text-right dark:text-slate-200">{{ "₹{:,.2f}".format(item.debit_amount) if item.debit_amount > 0 else "" }}</td>
+        <td class="text-right dark:text-slate-200">{{ "₹{:,.2f}".format(item.credit_amount) if item.credit_amount > 0 else "" }}</td>
+      </tr>
+      {% endfor %}
+      <tr class="font-bold bg-slate-50 dark:bg-slate-700/50">
+        <td class="p-2" colspan="2">TOTAL</td>
+        <td class="text-right dark:text-slate-100">₹{{ "{:,.2f}".format(entry.total_debit) }}</td>
+        <td class="text-right dark:text-slate-100">₹{{ "{:,.2f}".format(entry.total_credit) }}</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+{% endblock %}

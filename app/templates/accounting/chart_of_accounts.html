@@ -1,0 +1,60 @@
+{% extends "shared/base.html" %}
+{% block title %}Chart of Accounts{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+  <h1 class="text-2xl font-bold dark:text-slate-100">Chart of Accounts</h1>
+  <div class="flex gap-2 text-sm">
+    <a href="{{ url_for('accounting.journal_entries') }}" class="text-sky-600 dark:text-sky-400">Journal Entries →</a>
+    <a href="{{ url_for('accounting.trial_balance') }}" class="text-sky-600 dark:text-sky-400">Trial Balance →</a>
+  </div>
+</div>
+
+<div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow p-4 mb-6">
+  <h2 class="font-semibold mb-3 dark:text-slate-100">Add Ledger Account</h2>
+  <form method="POST" action="{{ url_for('accounting.create_ledger_account') }}" class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+    <input name="code" placeholder="Code (e.g. 5200)" required class="border rounded px-2 py-1.5 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100">
+    <input name="name" placeholder="Account name" required class="border rounded px-2 py-1.5 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100">
+    <select name="account_type" required class="border rounded px-2 py-1.5 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100">
+      <option value="">-- Type --</option>
+      {% for t in AccountTypeEnum %}<option value="{{ t.value }}">{{ t.value|title }}</option>{% endfor %}
+    </select>
+    <select name="parent_id" class="border rounded px-2 py-1.5 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100">
+      <option value="">-- Parent (optional) --</option>
+      {% for a in accounts if a.is_control_account %}<option value="{{ a.id }}">{{ a.code }} — {{ a.name }}</option>{% endfor %}
+    </select>
+    <button class="col-span-2 md:col-span-4 bg-[#1e3a5f] text-white rounded py-1.5">Add Account</button>
+  </form>
+</div>
+
+<div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow overflow-x-auto">
+  <table class="w-full text-sm">
+    <thead class="bg-slate-100 dark:bg-slate-700 text-left">
+      <tr><th class="p-2">Code</th><th>Name</th><th>Type</th><th>Parent</th><th class="text-right">Debit Balance</th><th class="text-right">Credit Balance</th></tr>
+    </thead>
+    <tbody>
+      {% for a in accounts %}
+      <tr class="border-b dark:border-slate-700 {{ 'font-semibold bg-slate-50 dark:bg-slate-700/50' if a.is_control_account else '' }}">
+        <td class="p-2">{{ a.code }}</td>
+        <td class="dark:text-slate-200">{{ a.name }}</td>
+        <td>
+          <span class="px-2 py-0.5 rounded text-xs
+            {% if a.account_type.value == 'asset' %}bg-sky-100 text-sky-700
+            {% elif a.account_type.value == 'liability' %}bg-amber-100 text-amber-700
+            {% elif a.account_type.value == 'equity' %}bg-violet-100 text-violet-700
+            {% elif a.account_type.value == 'income' %}bg-emerald-100 text-emerald-700
+            {% else %}bg-red-100 text-red-700{% endif %}">{{ a.account_type.value|title }}</span>
+        </td>
+        <td class="text-xs text-slate-400 dark:text-slate-500">{{ a.parent.name if a.parent else "—" }}</td>
+        {% set bal = balances[a.id] %}
+        <td class="text-right dark:text-slate-200">{{ "₹{:,.2f}".format(bal) if bal > 0 else "—" }}</td>
+        <td class="text-right dark:text-slate-200">{{ "₹{:,.2f}".format(-bal) if bal < 0 else "—" }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="p-4 text-center text-slate-400 dark:text-slate-500">
+        No ledger accounts yet — they'll be auto-created the first time you run billing, record a payment, or add an expense.
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "shared/base.html" %}
+{% block title %}Grievances{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+  <h1 class="text-2xl font-bold">Grievance & Complaint Portal</h1>
+  <div class="flex gap-2">
+    {% if current_user.is_committee() %}
+    <a href="{{ url_for('grievance.export_for_agm') }}" class="bg-slate-200 text-slate-700 text-sm rounded px-4 py-2 dark:bg-slate-600 dark:text-slate-200">Export for AGM</a>
+    {% endif %}
+    <a href="{{ url_for('grievance.new_ticket') }}" class="bg-[#1e3a5f] text-white text-sm rounded px-4 py-2">+ Raise Complaint/Ticket</a>
+  </div>
+</div>
+
+<div class="flex gap-2 mb-4 text-sm flex-wrap">
+  <a href="{{ url_for('grievance.list_grievances') }}" class="px-3 py-1 rounded bg-slate-200 dark:bg-slate-600">All</a>
+  {% for s in GrievanceStatusEnum %}
+  <a href="{{ url_for('grievance.list_grievances', status=s.value) }}" class="px-3 py-1 rounded bg-slate-100 hover:bg-slate-200 dark:bg-slate-700">{{ s.value|replace('_',' ')|title }}</a>
+  {% endfor %}
+</div>
+
+<div class="grid gap-3">
+  {% for t in tickets %}
+  <a href="{{ url_for('grievance.view_ticket', ticket_id=t.id) }}" class="sb-card bg-white rounded-xl shadow p-4 flex items-center justify-between hover:shadow-md transition dark:bg-slate-800">
+    <div>
+      <div class="font-semibold">{{ t.subject }}</div>
+      <div class="text-xs text-slate-500 mt-1 dark:text-slate-400">{{ t.ticket_no }} · {{ t.category }} · raised by {{ t.raised_by.name }} · {{ t.created_at.strftime('%d %b %Y') }}</div>
+    </div>
+    <span class="px-3 py-1 rounded-full text-xs {% if t.status.value == 'resolved' %}bg-emerald-100 text-emerald-700 {% elif t.status.value == 'escalated' %}bg-red-100 text-red-700 {% elif t.status.value == 'in_progress' %}bg-sky-100 text-sky-700 {% else %}bg-amber-100 text-amber-700{% endif %}">
+      {{ t.status.value|replace('_',' ')|title }}
+    </span>
+  </a>
+  {% else %}
+  <div class="text-center text-slate-400 py-10">No tickets yet.</div>
+  {% endfor %}
+</div>
+{% endblock %}

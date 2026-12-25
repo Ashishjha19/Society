@@ -1,0 +1,25 @@
+{% extends "shared/base.html" %}
+{% block title %}Income & Expenditure{% endblock %}
+{% block content %}
+<a href="{{ url_for('accounting.reports_home') }}" class="text-sm text-sky-600 dark:text-sky-400">← All reports</a>
+<h1 class="text-2xl font-bold mt-2 mb-4 dark:text-slate-100">Income &amp; Expenditure — {{ period_start.strftime('%B %Y') }}</h1>
+<form method="GET" class="flex gap-3 mb-6 text-sm"><input type="month" name="month" value="{{ month_value }}" onchange="this.form.submit()" class="border rounded px-3 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100"></form>
+<div class="grid md:grid-cols-2 gap-6 mb-6">
+  <div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow p-4">
+    <h2 class="font-semibold mb-3 text-emerald-600">Income</h2>
+    <table class="w-full text-sm">{% for r in report.income_rows %}<tr class="border-b dark:border-slate-700"><td class="py-1.5 dark:text-slate-200">{{ r.name }}</td><td class="text-right dark:text-slate-200">₹{{ "{:,.2f}".format(r.amount) }}</td></tr>
+    {% else %}<tr><td class="py-2 text-slate-400">No income this month.</td></tr>{% endfor %}
+    <tr class="font-bold"><td class="pt-2 dark:text-slate-100">Total Income</td><td class="text-right pt-2 dark:text-slate-100">₹{{ "{:,.2f}".format(report.total_income) }}</td></tr></table>
+  </div>
+  <div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow p-4">
+    <h2 class="font-semibold mb-3 text-red-600">Expenditure</h2>
+    <table class="w-full text-sm">{% for r in report.expense_rows %}<tr class="border-b dark:border-slate-700"><td class="py-1.5 dark:text-slate-200">{{ r.name }}</td><td class="text-right dark:text-slate-200">₹{{ "{:,.2f}".format(r.amount) }}</td></tr>
+    {% else %}<tr><td class="py-2 text-slate-400">No expenses this month.</td></tr>{% endfor %}
+    <tr class="font-bold"><td class="pt-2 dark:text-slate-100">Total Expenditure</td><td class="text-right pt-2 dark:text-slate-100">₹{{ "{:,.2f}".format(report.total_expense) }}</td></tr></table>
+  </div>
+</div>
+<div class="sb-card rounded-xl shadow p-5 text-center {{ 'bg-emerald-50 dark:bg-emerald-900/30' if report.surplus_or_deficit >= 0 else 'bg-red-50 dark:bg-red-900/30' }}">
+  <div class="text-sm text-slate-500 dark:text-slate-400">{{ 'Surplus' if report.surplus_or_deficit >= 0 else 'Deficit' }} for the month</div>
+  <div class="text-3xl font-bold {{ 'text-emerald-600' if report.surplus_or_deficit >= 0 else 'text-red-600' }}">₹{{ "{:,.2f}".format(report.surplus_or_deficit|abs) }}</div>
+</div>
+{% endblock %}

@@ -1,0 +1,163 @@
+{% extends "shared/base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold text-slate-800 mb-6 dark:text-slate-100">
+  {{ "Dashboard" if is_member_view else "Admin Dashboard" }}
+</h1>
+
+<!-- Announcements: admin-posted notices, visible to everyone in the society -->
+<div class="sb-card bg-white rounded-xl shadow p-4 mb-6 dark:bg-slate-800">
+  <div class="flex items-center justify-between mb-3">
+    <h2 class="font-semibold dark:text-slate-100">📢 Announcements</h2>
+    {% if current_user.is_admin() %}
+    <button @click="$refs.announceForm.classList.toggle('hidden')" class="text-xs text-sky-600 dark:text-sky-400 font-medium" x-data>
+      + Post Announcement
+    </button>
+    {% endif %}
+  </div>
+
+  {% if current_user.is_admin() %}
+  <form x-ref="announceForm" method="POST" action="{{ url_for('admin.create_announcement') }}" class="hidden mb-4 space-y-2 border-b dark:border-slate-700 pb-4">
+    <input name="title" placeholder="Title" required class="w-full border dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded px-3 py-1.5 text-sm">
+    <textarea name="message" placeholder="Message" required rows="2" class="w-full border dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 rounded px-3 py-1.5 text-sm"></textarea>
+    <button class="bg-[#1e3a5f] text-white text-sm rounded px-4 py-1.5">Post</button>
+  </form>
+  {% endif %}
+
+  <div class="space-y-3">
+    {% for a in announcements %}
+    <div class="border-b last:border-0 dark:border-slate-700 pb-3 last:pb-0">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <div class="font-medium text-sm dark:text-slate-100">{{ a.title }}</div>
+          <div class="text-sm text-slate-600 dark:text-slate-300 mt-0.5 whitespace-pre-line">{{ a.message }}</div>
+          <div class="text-xs text-slate-400 dark:text-slate-500 mt-1">
+            {{ a.posted_by.name }} · {{ a.created_at.strftime('%d %b %Y, %I:%M %p') }}
+          </div>
+        </div>
+        {% if current_user.is_admin() %}
+        <form method="POST" action="{{ url_for('admin.delete_announcement', announcement_id=a.id) }}">
+          <button class="text-xs text-red-500">Remove</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="text-sm text-slate-400 dark:text-slate-500">No announcements yet.</div>
+    {% endfor %}
+  </div>
+</div>
+
+{% if is_member_view %}
+<div class="grid grid-cols-2 gap-4 mb-8">
+  <div class="sb-card bg-white rounded-xl shadow p-4 dark:bg-slate-800">
+    <div class="text-xs text-slate-500 dark:text-slate-400">My Outstanding Dues</div>
+    <div class="text-2xl font-bold text-red-600" x-data="{{ '{ n: 0 }' }}" x-init="$nextTick(() => { let t={{ my_due|round(0,'floor')|int }}, s=performance.now(); const step=now=>{let p=Math.min((now-s)/600,1); n=Math.floor(p*t); if(p<1) requestAnimationFrame(step)}; requestAnimationFrame(step) })">₹<span x-text="n.toLocaleString('en-IN')"></span></div>
+    <a href="{{ url_for('billing.list_bills') }}" class="text-xs text-sky-600 dark:text-sky-400">View bills →</a>
+  </div>
+  <div class="sb-card bg-white rounded-xl shadow p-4 dark:bg-slate-800">
+    <div class="text-xs text-slate-500 dark:text-slate-400">My Open Tickets</div>
+    <div class="text-2xl font-bold text-amber-600">{{ my_open_tickets }}</div>
+    <a href="{{ url_for('grievance.list_grievances') }}" class="text-xs text-sky-600 dark:text-sky-400">View grievances / complaints →</a>
+  </div>
+</div>
+
+{% else %}
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+  <div class="sb-card bg-white rounded-xl shadow p-4 dark:bg-slate-800">
+    <div class="text-xs text-slate-500 dark:text-slate-400">Total Collection</div>
+    <div class="text-2xl font-bold text-emerald-600" x-data="{ n: 0 }" x-init="$nextTick(() => { let t={{ total_collection|round(0,'floor')|int }}, s=performance.now(); const step=now=>{let p=Math.min((now-s)/700,1); n=Math.floor(p*t); if(p<1) requestAnimationFrame(step)}; requestAnimationFrame(step) })">₹<span x-text="n.toLocaleString('en-IN')"></span></div>
+  </div>
+  <div class="sb-card bg-white rounded-xl shadow p-4 dark:bg-slate-800">
+    <div class="text-xs text-slate-500 dark:text-slate-400">Total Due</div>
+    <div class="text-2xl font-bold text-red-600" x-data="{ n: 0 }" x-init="$nextTick(() => { let t={{ total_due|round(0,'floor')|int }}, s=performance.now(); const step=now=>{let p=Math.min((now-s)/700,1); n=Math.floor(p*t); if(p<1) requestAnimationFrame(step)}; requestAnimationFrame(step) })">₹<span x-text="n.toLocaleString('en-IN')"></span></div>
+  </div>
+  <div class="sb-card bg-white rounded-xl shadow p-4 dark:bg-slate-800">
+    <div class="text-xs text-slate-500 dark:text-slate-400">Open Tickets</div>
+    <div class="text-2xl font-bold text-amber-600">{{ open_tickets }}</div>
+    <div class="text-xs text-red-500 mt-1">{{ escalated_tickets }} escalated</div>
+  </div>
+  <div class="sb-card bg-white rounded-xl shadow p-4 dark:bg-slate-800">
+    <div class="text-xs text-slate-500 dark:text-slate-400">Flats / Members</div>
+    <div class="text-2xl font-bold text-[#1e3a5f] dark:text-sky-300">{{ total_flats }} / {{ total_members }}</div>
+  </div>
+</div>
+
+{% if current_user.is_primary_admin and pending_approvals_count > 0 %}
+<a href="{{ url_for('admin.approvals') }}" class="block bg-amber-50 border border-amber-300 text-amber-800 rounded-xl px-4 py-3 mb-6 text-sm font-medium hover:bg-amber-100 dark:border-slate-600 dark:bg-amber-900/30 dark:text-amber-300">
+  ⚠️ {{ pending_approvals_count }} action(s) from secondary admin(s) waiting for your approval →
+</a>
+{% endif %}
+
+<!-- Recent Activity: unified feed of admin actions (approvals decided, documents generated, bills generated) -->
+<div class="sb-card bg-white rounded-xl shadow p-4 mb-6 dark:bg-slate-800">
+  <h2 class="font-semibold mb-3 dark:text-slate-100">🕒 Recent Activity</h2>
+  <div class="space-y-2">
+    {% for item in activity %}
+    <div class="flex items-start gap-2 text-sm border-b last:border-0 dark:border-slate-700 pb-2 last:pb-0">
+      <span>{{ item.icon }}</span>
+      <div class="flex-1">
+        <span class="dark:text-slate-200">{{ item.text }}</span>
+        <span class="text-xs text-slate-400 dark:text-slate-500"> — {{ item.who }}{% if item.when %} · {{ item.when.strftime('%d %b, %I:%M %p') }}{% endif %}</span>
+      </div>
+    </div>
+    {% else %}
+    <div class="text-sm text-slate-400 dark:text-slate-500">No recent activity yet.</div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="sb-card bg-white rounded-xl shadow p-4 mb-8 flex items-center justify-between flex-wrap gap-3 dark:bg-slate-800">
+  <div>
+    <h2 class="font-semibold text-sm dark:text-slate-100">Email Diagnostics</h2>
+    <p class="text-xs text-slate-500 mt-0.5 dark:text-slate-400">Send a test email to yourself ({{ current_user.email }}) to confirm MAIL_* settings work.</p>
+  </div>
+  <form method="POST" action="{{ url_for('admin.test_email') }}">
+    <button class="bg-slate-200 text-slate-700 text-sm rounded px-4 py-2 dark:bg-slate-600 dark:text-slate-200">Send Test Email</button>
+  </form>
+</div>
+
+<div class="grid md:grid-cols-2 gap-6">
+  <div class="sb-card bg-white rounded-xl shadow p-4 dark:bg-slate-800">
+    <h2 class="font-semibold mb-3 dark:text-slate-100">Recent Bills</h2>
+    <table class="w-full text-sm">
+      <thead class="text-left text-slate-500 border-b dark:text-slate-400 dark:border-slate-700">
+        <tr><th class="py-1">Flat</th><th>Bill No.</th><th>Status</th><th class="text-right">Amount</th></tr>
+      </thead>
+      <tbody>
+        {% for b in recent_bills %}
+        <tr class="border-b last:border-0 dark:border-slate-700">
+          <td class="py-1 dark:text-slate-200">{{ b.flat.display_name }}</td>
+          <td class="dark:text-slate-200">{{ b.bill_number }}</td>
+          <td><span class="px-2 py-0.5 rounded text-xs {% if b.status.value == 'paid' %}bg-emerald-100 text-emerald-700 {% elif b.status.value == 'overdue' %}bg-red-100 text-red-700 {% else %}bg-amber-100 text-amber-700{% endif %}">{{ b.status.value }}</span></td>
+          <td class="text-right dark:text-slate-200">₹{{ "{:,.0f}".format(b.total_amount) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="py-3 text-slate-400 dark:text-slate-500">No bills yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sb-card bg-white rounded-xl shadow p-4 dark:bg-slate-800">
+    <h2 class="font-semibold mb-3 dark:text-slate-100">Recent Grievances / Complaints</h2>
+    <table class="w-full text-sm">
+      <thead class="text-left text-slate-500 border-b dark:text-slate-400 dark:border-slate-700">
+        <tr><th class="py-1">Ticket</th><th>Subject</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for t in recent_tickets %}
+        <tr class="border-b last:border-0 dark:border-slate-700">
+          <td class="py-1"><a href="{{ url_for('grievance.view_ticket', ticket_id=t.id) }}" class="text-sky-600 dark:text-sky-400">{{ t.ticket_no }}</a></td>
+          <td class="dark:text-slate-200">{{ t.subject }}</td>
+          <td><span class="px-2 py-0.5 rounded text-xs {% if t.status.value == 'resolved' %}bg-emerald-100 text-emerald-700 {% elif t.status.value == 'escalated' %}bg-red-100 text-red-700 {% else %}bg-amber-100 text-amber-700{% endif %}">{{ t.status.value }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="py-3 text-slate-400 dark:text-slate-500">No grievances yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

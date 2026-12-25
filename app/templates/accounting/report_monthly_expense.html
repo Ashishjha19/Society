@@ -1,0 +1,21 @@
+{% extends "shared/base.html" %}
+{% block title %}Monthly Expense Bills{% endblock %}
+{% block content %}
+<a href="{{ url_for('accounting.reports_home') }}" class="text-sm text-sky-600 dark:text-sky-400">← All reports</a>
+<h1 class="text-2xl font-bold mt-2 mb-4 dark:text-slate-100">Expense Bills — {{ period_start.strftime('%B %Y') }}</h1>
+<form method="GET" class="flex gap-3 mb-6 text-sm"><input type="month" name="month" value="{{ month_value }}" onchange="this.form.submit()" class="border rounded px-3 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100"></form>
+<div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow overflow-x-auto">
+<table class="w-full text-sm">
+  <thead class="bg-slate-100 dark:bg-slate-700 text-left"><tr><th class="p-2">Voucher</th><th>Date</th><th>Narration</th><th>Expense Ledger</th><th class="text-right">Amount</th></tr></thead>
+  <tbody>
+  {% for e in entries %}
+  <tr class="border-b dark:border-slate-700">
+    <td class="p-2"><a href="{{ url_for('accounting.journal_entry_detail', entry_id=e.id) }}" class="text-sky-600 dark:text-sky-400 font-mono text-xs">{{ e.voucher_no }}</a></td>
+    <td class="dark:text-slate-200">{{ e.transaction_date.strftime('%d %b') }}</td><td class="dark:text-slate-200">{{ e.narration }}</td>
+    <td class="text-xs text-slate-500 dark:text-slate-400">{% for i in e.items if i.debit_amount > 0 %}{{ i.ledger_account.name }}{% endfor %}</td>
+    <td class="text-right dark:text-slate-200">₹{{ "{:,.2f}".format(e.total_debit) }}</td></tr>
+  {% else %}<tr><td colspan="5" class="p-4 text-center text-slate-400">No expense bills recorded this month.</td></tr>{% endfor %}
+  <tr class="font-bold bg-slate-50 dark:bg-slate-700/50"><td class="p-2" colspan="4">TOTAL</td><td class="text-right dark:text-slate-100">₹{{ "{:,.2f}".format(total) }}</td></tr>
+  </tbody>
+</table></div>
+{% endblock %}

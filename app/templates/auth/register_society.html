@@ -1,0 +1,68 @@
+{% extends "shared/base.html" %}
+{% block title %}Register Your Society{% endblock %}
+{% block content %}
+<div class="sb-card max-w-md mx-auto mt-10 bg-white dark:bg-slate-800 rounded-xl shadow p-6">
+  <div class="flex justify-center mb-4">
+    <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo" class="h-16">
+  </div>
+  <h1 class="text-xl font-bold text-[#1e3a5f] dark:text-sky-300 mb-1 text-center">Register Your Society</h1>
+  <p class="text-sm text-slate-500 dark:text-slate-400 mb-6 text-center">
+    This creates your society's own workspace. You'll become its Primary Admin.
+  </p>
+  <form method="POST" class="space-y-4">
+    {{ form.hidden_tag() }}
+    <div class="bg-amber-50 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-700 rounded px-3 py-2">
+      <label class="text-sm font-medium dark:text-amber-200">Registration Key <span class="text-red-500">*</span></label>
+      {{ form.registration_key(class="mt-1 w-full border rounded px-3 py-2 text-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white font-mono", placeholder="SBL-XXXXXXXXXXXX") }}
+      <p class="text-xs text-amber-700 dark:text-amber-300 mt-1">
+        Required. Don't have one? Use <a href="{{ url_for('contact_us') }}" class="underline font-medium">Contact Us</a> to request a key.
+      </p>
+      {% for error in form.registration_key.errors %}<p class="text-red-500 text-xs mt-1">{{ error }}</p>{% endfor %}
+    </div>
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">Society Name</label>
+      {{ form.society_name(class="mt-1 w-full border rounded px-3 py-2 text-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white") }}
+      {% for error in form.society_name.errors %}<p class="text-red-500 text-xs mt-1">{{ error }}</p>{% endfor %}
+    </div>
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">Registration No. (optional)</label>
+      {{ form.reg_no(class="mt-1 w-full border rounded px-3 py-2 text-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white") }}
+    </div>
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">Address (optional)</label>
+      {{ form.address(class="mt-1 w-full border rounded px-3 py-2 text-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white") }}
+    </div>
+    <hr class="border-slate-200 dark:border-slate-600 dark:border-slate-700">
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">Your Full Name</label>
+      {{ form.admin_name(class="mt-1 w-full border rounded px-3 py-2 text-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white") }}
+      {% for error in form.admin_name.errors %}<p class="text-red-500 text-xs mt-1">{{ error }}</p>{% endfor %}
+    </div>
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">Your Email</label>
+      {{ form.email(class="mt-1 w-full border rounded px-3 py-2 text-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white") }}
+      {% for error in form.email.errors %}<p class="text-red-500 text-xs mt-1">{{ error }}</p>{% endfor %}
+    </div>
+    <div x-data="{ showPw: false }">
+      <label class="text-sm font-medium dark:text-slate-200">Password</label>
+      <div class="relative mt-1">
+        {{ form.password(class="w-full border rounded px-3 py-2 text-sm pr-16 dark:bg-slate-700 dark:border-slate-600 dark:text-white", **{"x-bind:type": "showPw ? 'text' : 'password'"}) }}
+        <button type="button" @click="showPw = !showPw" class="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-sky-600 dark:text-sky-400 font-medium">
+          <span x-text="showPw ? 'Hide' : 'Show'"></span>
+        </button>
+      </div>
+      <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Min 8 characters, at least one letter and one number.</p>
+      {% for error in form.password.errors %}<p class="text-red-500 text-xs mt-1">{{ error }}</p>{% endfor %}
+    </div>
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">Confirm Password</label>
+      {{ form.confirm(class="mt-1 w-full border rounded px-3 py-2 text-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white", **{"x-bind:type": "showPw ? 'text' : 'password'"}) }}
+      {% for error in form.confirm.errors %}<p class="text-red-500 text-xs mt-1">{{ error }}</p>{% endfor %}
+    </div>
+    {{ form.submit(class="w-full bg-[#1e3a5f] text-white rounded py-2 text-sm font-semibold") }}
+  </form>
+  <p class="text-sm text-slate-500 dark:text-slate-400 mt-4 text-center">
+    Already have a society here? <a href="{{ url_for('auth.login') }}" class="text-sky-600 font-medium">Sign in</a>
+  </p>
+</div>
+{% endblock %}

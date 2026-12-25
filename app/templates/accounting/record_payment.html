@@ -1,0 +1,51 @@
+{% extends "shared/base.html" %}
+{% block title %}Record Payment{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6 dark:text-slate-100">Record Member Payment (Double-Entry)</h1>
+<p class="text-sm text-slate-500 dark:text-slate-400 mb-4">
+  Debits the Society Bank Account and credits the member's receivable — up to what they owe. Any amount
+  paid beyond their outstanding balance is automatically routed to their Advance ledger, which gets drawn
+  down automatically on their next bill.
+</p>
+
+<div class="grid md:grid-cols-3 gap-6">
+  <form method="POST" class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow p-4 space-y-4 md:col-span-2">
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">Flat</label>
+      <select name="flat_id" required class="mt-1 w-full border rounded px-3 py-2 text-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white">
+        {% for row in flat_balances %}
+        <option value="{{ row.flat.id }}">{{ row.flat.display_name }}{% if row.flat.owner %} — {{ row.flat.owner.name }}{% endif %} (owes ₹{{ "{:,.2f}".format(row.outstanding) }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">Payment Amount (₹)</label>
+      <input type="number" step="0.01" name="payment_amount" required
+             class="mt-1 w-full border rounded px-3 py-2 text-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white">
+    </div>
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">Payment Date</label>
+      <input type="date" name="payment_date" value="{{ today.strftime('%Y-%m-%d') }}" required
+             class="mt-1 w-full border rounded px-3 py-2 text-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white">
+    </div>
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">Reference No. (UPI/Cheque/NEFT)</label>
+      <input name="reference_no" required class="mt-1 w-full border rounded px-3 py-2 text-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white">
+    </div>
+    <button class="bg-[#1e3a5f] text-white rounded px-6 py-2 text-sm font-semibold">Record Payment</button>
+  </form>
+
+  <div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow p-4">
+    <h2 class="font-semibold mb-3 text-sm dark:text-slate-100">Current Balances</h2>
+    <div class="space-y-2 max-h-96 overflow-y-auto">
+      {% for row in flat_balances %}
+      <div class="text-xs border-b dark:border-slate-700 pb-2 last:border-0">
+        <div class="font-medium dark:text-slate-200">{{ row.flat.display_name }}</div>
+        <div class="text-red-500">Owes: ₹{{ "{:,.2f}".format(row.outstanding) }}</div>
+        {% if row.advance > 0 %}<div class="text-emerald-500">Advance credit: ₹{{ "{:,.2f}".format(row.advance) }}</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

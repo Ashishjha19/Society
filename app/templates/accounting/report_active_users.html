@@ -1,0 +1,25 @@
+{% extends "shared/base.html" %}
+{% block title %}Active Users{% endblock %}
+{% block content %}
+<a href="{{ url_for('accounting.reports_home') }}" class="text-sm text-sky-600 dark:text-sky-400">← All reports</a>
+<h1 class="text-2xl font-bold mt-2 mb-4 dark:text-slate-100">Active Users Report</h1>
+<div class="grid grid-cols-3 gap-4 mb-6">
+  <div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow p-4"><div class="text-xs text-slate-500 dark:text-slate-400">Total</div><div class="text-xl font-bold dark:text-slate-100">{{ users|length }}</div></div>
+  <div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow p-4"><div class="text-xs text-slate-500 dark:text-slate-400">Active</div><div class="text-xl font-bold text-emerald-600">{{ active_count }}</div></div>
+  <div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow p-4"><div class="text-xs text-slate-500 dark:text-slate-400">Inactive</div><div class="text-xl font-bold text-red-600">{{ inactive_count }}</div></div>
+</div>
+<div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow overflow-x-auto">
+<table class="w-full text-sm">
+  <thead class="bg-slate-100 dark:bg-slate-700 text-left"><tr><th class="p-2">Name</th><th>Email</th><th>Role</th><th>Status</th><th>2-Step</th><th>Joined</th></tr></thead>
+  <tbody>
+  {% for u in users %}
+  <tr class="border-b dark:border-slate-700">
+    <td class="p-2 dark:text-slate-200">{{ u.name }}{% if u.is_primary_admin %} <span class="text-xs text-sky-600">(Primary Admin)</span>{% endif %}</td>
+    <td class="dark:text-slate-200">{{ u.email }}</td><td class="dark:text-slate-200">{{ u.role.value|title }}</td>
+    <td><span class="px-2 py-0.5 rounded text-xs {{ 'bg-emerald-100 text-emerald-700' if u.is_active else 'bg-red-100 text-red-700' }}">{{ 'Active' if u.is_active else 'Inactive' }}</span></td>
+    <td class="text-xs dark:text-slate-300">{{ 'On' if u.is_2fa_enabled else 'Off' }}</td>
+    <td class="text-xs text-slate-500 dark:text-slate-400">{{ u.created_at.strftime('%d %b %Y') if u.created_at else '—' }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

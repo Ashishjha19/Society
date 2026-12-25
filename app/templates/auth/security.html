@@ -1,0 +1,40 @@
+{% extends "shared/base.html" %}
+{% block title %}Security{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6 dark:text-white">Security</h1>
+
+<div class="grid md:grid-cols-3 gap-4 mb-6 text-sm">
+  <a href="{{ url_for('auth.profile') }}" class="sb-card bg-white dark:bg-slate-800 dark:text-white shadow rounded-xl px-4 py-3 text-center font-medium">Account Details</a>
+  <a href="{{ url_for('auth.security') }}" class="bg-[#1e3a5f] text-white rounded-xl px-4 py-3 text-center font-medium">Security</a>
+  <a href="{{ url_for('auth.settings') }}" class="sb-card bg-white dark:bg-slate-800 dark:text-white shadow rounded-xl px-4 py-3 text-center font-medium">Settings</a>
+</div>
+
+<div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow p-5 max-w-md">
+  <h2 class="font-semibold mb-1 dark:text-white">Two-Step Verification</h2>
+  <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">
+    Optional extra layer of security — after your password, you'll also need a 6-digit
+    code from an authenticator app to sign in.
+  </p>
+
+  {% if current_user.is_2fa_enabled %}
+  <div class="flex items-center gap-2 mb-4">
+    <span class="px-2 py-0.5 rounded text-xs bg-emerald-100 text-emerald-700">Enabled</span>
+  </div>
+  <form method="POST" action="{{ url_for('auth.disable_2fa') }}" class="space-y-2" x-data="{ open: false }">
+    <button type="button" @click="open = !open" class="text-sm text-red-600">Disable two-step verification</button>
+    <div x-show="open" x-cloak class="pt-2">
+      <label class="text-xs text-slate-500 dark:text-slate-400">Confirm your password to disable:</label>
+      <input type="password" name="password" required class="mt-1 w-full border rounded px-3 py-2 text-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white">
+      <button class="mt-2 bg-red-500 text-white text-sm rounded px-4 py-1.5">Confirm Disable</button>
+    </div>
+  </form>
+  {% else %}
+  <div class="flex items-center gap-2 mb-4">
+    <span class="px-2 py-0.5 rounded text-xs bg-slate-200 text-slate-600 dark:bg-slate-600 dark:text-slate-300">Not enabled</span>
+  </div>
+  <a href="{{ url_for('auth.setup_2fa') }}" class="inline-block bg-[#1e3a5f] text-white text-sm rounded px-4 py-2">
+    Set Up Two-Step Verification
+  </a>
+  {% endif %}
+</div>
+{% endblock %}

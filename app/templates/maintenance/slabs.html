@@ -1,0 +1,61 @@
+{% extends "shared/base.html" %}
+{% block title %}Maintenance Slabs{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">Maintenance Rate Slabs</h1>
+  <a href="{{ url_for('maintenance.breakage_rules') }}" class="text-sm text-sky-600 font-medium">Manage Breakage Rules →</a>
+</div>
+<p class="text-sm text-slate-500 mb-4 dark:text-slate-400">Area-wise slab rates per Bye-law 66. Configure separately for Flats and Shops.</p>
+
+<div class="sb-card bg-white rounded-xl shadow p-4 mb-6 dark:bg-slate-800">
+  <h2 class="font-semibold mb-3">Add Slab</h2>
+  <form method="POST" action="{{ url_for('maintenance.create_slab') }}" class="grid grid-cols-2 md:grid-cols-6 gap-3 text-sm">
+    <select name="unit_type" class="border rounded px-2 py-1.5 dark:border-slate-600">
+      {% for t in UnitTypeEnum %}<option value="{{ t.value }}">{{ t.value|title }}</option>{% endfor %}
+    </select>
+    <input name="min_area_sqft" type="number" step="0.01" placeholder="Min area" required class="border rounded px-2 py-1.5 dark:border-slate-600">
+    <input name="max_area_sqft" type="number" step="0.01" placeholder="Max area (blank = ∞)" class="border rounded px-2 py-1.5 dark:border-slate-600">
+    <input name="rate_per_sqft" type="number" step="0.01" placeholder="Rate ₹/sqft" required class="border rounded px-2 py-1.5 dark:border-slate-600">
+    <input name="base_fixed_amount" type="number" step="0.01" placeholder="Fixed ₹" class="border rounded px-2 py-1.5 dark:border-slate-600">
+    <select name="periodicity" class="border rounded px-2 py-1.5 dark:border-slate-600">
+      {% for p in PeriodicityEnum %}<option value="{{ p.value }}">{{ p.value|title }}</option>{% endfor %}
+    </select>
+    <input name="effective_from" type="date" title="Effective From (defaults to today if blank)"
+           class="border rounded px-2 py-1.5 dark:border-slate-600" placeholder="Effective from">
+    <button class="col-span-2 md:col-span-6 bg-[#1e3a5f] text-white rounded py-1.5">Add Slab</button>
+  </form>
+  <p class="text-xs text-amber-600 mt-2">
+    ⚠️ Set "Effective From" to a date on/before your earliest billing period (e.g. the start of
+    the financial year) — bills can only be generated for periods on/after a slab's effective date.
+  </p>
+</div>
+
+<div class="sb-card bg-white rounded-xl shadow overflow-x-auto dark:bg-slate-800">
+  <table class="w-full text-sm">
+    <thead class="bg-slate-100 text-left dark:bg-slate-700">
+      <tr><th class="p-2">Type</th><th>Area Range</th><th>Rate/sqft</th><th>Fixed</th><th>Periodicity</th><th>Status</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for s in slabs %}
+      <tr class="border-b dark:border-slate-700">
+        <td class="p-2">{{ s.unit_type.value|title }}</td>
+        <td>{{ s.min_area_sqft }} – {{ s.max_area_sqft or "∞" }} sqft</td>
+        <td>₹{{ s.rate_per_sqft }}</td>
+        <td>₹{{ s.base_fixed_amount }}</td>
+        <td>{{ s.periodicity.value }}</td>
+        <td>
+          <span class="px-2 py-0.5 rounded text-xs {{ 'bg-emerald-100 text-emerald-700' if s.is_active else 'bg-slate-200 text-slate-500' }}">
+            {{ "Active" if s.is_active else "Disabled" }}
+          </span>
+        </td>
+        <td>
+          <form method="POST" action="{{ url_for('maintenance.toggle_slab', slab_id=s.id) }}">
+            <button class="text-xs bg-slate-100 rounded px-2 py-1 dark:bg-slate-700">Toggle</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

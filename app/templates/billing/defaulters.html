@@ -1,0 +1,36 @@
+{% extends "shared/base.html" %}
+{% block title %}Defaulter Report{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">Defaulter Report</h1>
+  <div class="text-sm">Total Outstanding: <span class="font-bold text-red-600">₹{{ "{:,.2f}".format(total_due) }}</span></div>
+</div>
+
+<div class="sb-card bg-white rounded-xl shadow overflow-x-auto dark:bg-slate-800">
+  <table class="w-full text-sm">
+    <thead class="bg-slate-100 text-left dark:bg-slate-700">
+      <tr><th class="p-2">Flat</th><th>Owner</th><th>Bill No.</th><th>Due Date</th><th class="text-right">Balance Due</th><th>Status</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for b in bills %}
+      <tr class="border-b dark:border-slate-700">
+        <td class="p-2">{{ b.flat.display_name }}</td>
+        <td>{{ b.flat.owner.name if b.flat.owner else "—" }}</td>
+        <td>{{ b.bill_number }}</td>
+        <td>{{ b.due_date.strftime('%d %b %Y') }}</td>
+        <td class="text-right text-red-600 font-medium">₹{{ "{:,.2f}".format(b.balance_due) }}</td>
+        <td><span class="px-2 py-0.5 rounded text-xs bg-red-100 text-red-700">{{ b.status.value }}</span></td>
+        <td>
+          <form method="POST" action="{{ url_for('chatbot.create_defaulter_letter') }}">
+            <input type="hidden" name="flat_id" value="{{ b.flat.id }}">
+            <button class="text-xs text-sky-600">Generate Letter</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="p-4 text-center text-slate-400">No defaulters 🎉</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

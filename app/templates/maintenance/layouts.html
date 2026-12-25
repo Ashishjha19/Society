@@ -1,0 +1,97 @@
+{% extends "shared/base.html" %}
+{% block title %}Layouts{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-2">
+  <h1 class="text-2xl font-bold">Maintenance Layouts</h1>
+  <a href="{{ url_for('maintenance.breakage_rules') }}" class="text-sm text-sky-600 font-medium">Global Rules →</a>
+</div>
+<p class="text-sm text-slate-500 mb-4 dark:text-slate-400">
+  A Layout is a reusable maintenance template. Tag each flat with exactly one Layout (from the
+  <a href="{{ url_for('admin.flats') }}" class="text-sky-600">Flats page</a>), then define custom
+  charge components under that Layout — e.g. Water, Security, Federation, Electricity — that only
+  apply to flats tagged with it. Rules added under "Global Rules" instead apply to every flat
+  regardless of its Layout.
+</p>
+
+<div class="sb-card bg-white rounded-xl shadow p-4 mb-6 dark:bg-slate-800">
+  <h2 class="font-semibold mb-3">Add Layout</h2>
+  <form method="POST" action="{{ url_for('maintenance.create_layout') }}" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+    <input name="name" placeholder="Layout name (e.g. 'Standard Wing', 'Premium Wing with Lift')" required class="border rounded px-2 py-1.5 md:col-span-2 dark:border-slate-600">
+    <input name="description" placeholder="Description (optional)" class="border rounded px-2 py-1.5 dark:border-slate-600">
+    <button class="md:col-span-3 bg-[#1e3a5f] text-white rounded py-1.5">Add Layout</button>
+  </form>
+</div>
+
+<div class="space-y-4">
+  {% for layout in layouts %}
+  <div class="sb-card bg-white rounded-xl shadow p-4 dark:bg-slate-800" x-data="{ open: false }">
+    <div class="flex items-center justify-between">
+      <div>
+        <h3 class="font-semibold">{{ layout.name }}
+          <span class="text-xs font-normal text-slate-400">({{ flat_counts.get(layout.id, 0) }} flat(s) tagged)</span>
+        </h3>
+        {% if layout.description %}<p class="text-xs text-slate-500 dark:text-slate-400">{{ layout.description }}</p>{% endif %}
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="px-2 py-0.5 rounded text-xs {{ 'bg-emerald-100 text-emerald-700' if layout.is_active else 'bg-slate-200 text-slate-500' }}">
+          {{ "Active" if layout.is_active else "Disabled" }}
+        </span>
+        <form method="POST" action="{{ url_for('maintenance.toggle_layout', layout_id=layout.id) }}">
+          <button class="text-xs bg-slate-100 rounded px-2 py-1 dark:bg-slate-700">Toggle</button>
+        </form>
+        <button @click="open = !open" class="text-xs text-sky-600" x-text="open ? 'Hide rules ▴' : 'Manage rules ▾'"></button>
+      </div>
+    </div>
+
+    <div x-show="open" x-cloak class="mt-4 border-t pt-4 dark:border-slate-700">
+      <table class="w-full text-sm mb-4">
+        <thead class="bg-slate-100 text-left dark:bg-slate-700">
+          <tr><th class="p-2">Rule</th><th>Bye-law Ref</th><th>Type</th><th>Value</th><th>Applies To</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for r in layout.rules %}
+          <tr class="border-b dark:border-slate-700">
+            <td class="p-2">{{ r.name }}</td>
+            <td>{{ r.byelaw_reference or "—" }}</td>
+            <td>{{ r.calc_type }}</td>
+            <td>{{ r.value }}{{ '%' if r.calc_type == 'percent' else '' }}</td>
+            <td>{{ r.applies_to.value|title if r.applies_to else "All" }}</td>
+            <td>
+              <span class="px-2 py-0.5 rounded text-xs {{ 'bg-emerald-100 text-emerald-700' if r.is_active else 'bg-slate-200 text-slate-500' }}">
+                {{ "Active" if r.is_active else "Disabled" }}
+              </span>
+            </td>
+            <td>
+              <form method="POST" action="{{ url_for('maintenance.toggle_rule', rule_id=r.id) }}">
+                <button class="text-xs bg-slate-100 rounded px-2 py-1 dark:bg-slate-700">Toggle</button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="p-3 text-center text-slate-400">No rules yet — add Water, Security, Federation, Electricity, etc. below.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <form method="POST" action="{{ url_for('maintenance.create_layout_rule', layout_id=layout.id) }}" class="grid grid-cols-2 md:grid-cols-6 gap-2 text-sm">
+        <input name="name" placeholder="e.g. Water" required class="border rounded px-2 py-1.5 dark:border-slate-600">
+        <input name="byelaw_reference" placeholder="Bye-law ref (optional)" class="border rounded px-2 py-1.5 dark:border-slate-600">
+        <select name="calc_type" class="border rounded px-2 py-1.5 dark:border-slate-600">
+          <option value="percent">% of base</option>
+          <option value="fixed">Fixed ₹</option>
+          <option value="per_sqft">₹ per sqft</option>
+        </select>
+        <input name="value" type="number" step="0.0001" placeholder="Value" required class="border rounded px-2 py-1.5 dark:border-slate-600">
+        <select name="applies_to" class="border rounded px-2 py-1.5 dark:border-slate-600">
+          <option value="">All unit types</option>
+          {% for t in UnitTypeEnum %}<option value="{{ t.value }}">{{ t.value|title }} only</option>{% endfor %}
+        </select>
+        <button class="bg-[#1e3a5f] text-white rounded py-1.5">Add Rule</button>
+      </form>
+    </div>
+  </div>
+  {% else %}
+  <div class="text-center text-slate-400 py-10">No layouts yet — create one above.</div>
+  {% endfor %}
+</div>
+{% endblock %}

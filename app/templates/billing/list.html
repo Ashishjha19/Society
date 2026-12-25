@@ -1,0 +1,72 @@
+{% extends "shared/base.html" %}
+{% block title %}Bills{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+  <h1 class="text-2xl font-bold">Maintenance Bills</h1>
+  {% if current_user.is_admin() %}
+  <a href="{{ url_for('billing.generate') }}" class="bg-[#1e3a5f] text-white text-sm rounded px-4 py-2">+ Generate Bills</a>
+  {% endif %}
+</div>
+
+<div class="flex gap-2 mb-4 text-sm">
+  <a href="{{ url_for('billing.list_bills') }}" class="px-3 py-1 rounded bg-slate-200 dark:bg-slate-600">All</a>
+  {% for s in BillStatusEnum %}
+  <a href="{{ url_for('billing.list_bills', status=s.value) }}" class="px-3 py-1 rounded bg-slate-100 hover:bg-slate-200 dark:bg-slate-700">{{ s.value|title }}</a>
+  {% endfor %}
+</div>
+
+<div class="sb-card bg-white rounded-xl shadow overflow-x-auto dark:bg-slate-800">
+  <table class="w-full text-sm">
+    <thead class="bg-slate-100 text-left dark:bg-slate-700">
+      <tr>
+        <th class="p-2">Bill No.</th><th>Flat</th><th>Period</th><th>Due</th>
+        <th class="text-right">Total</th><th class="text-right">Paid</th><th>Status</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for b in bills %}
+      <tr class="border-b dark:border-slate-700">
+        <td class="p-2">{{ b.bill_number }}</td>
+        <td>{{ b.flat.display_name }}</td>
+        <td>{{ b.period_start.strftime('%d %b') }} – {{ b.period_end.strftime('%d %b %Y') }}</td>
+        <td>{{ b.due_date.strftime('%d %b %Y') }}</td>
+        <td class="text-right">₹{{ "{:,.2f}".format(b.total_amount) }}</td>
+        <td class="text-right">₹{{ "{:,.2f}".format(b.amount_paid) }}</td>
+        <td>
+          <span class="px-2 py-0.5 rounded text-xs {% if b.status.value == 'paid' %}bg-emerald-100 text-emerald-700 {% elif b.status.value == 'overdue' %}bg-red-100 text-red-700 {% elif b.status.value == 'partial' %}bg-sky-100 text-sky-700 {% else %}bg-amber-100 text-amber-700{% endif %}">{{ b.status.value }}</span>
+        </td>
+        <td class="flex gap-2 py-2">
+          <a href="{{ url_for('billing.download_pdf', bill_id=b.id) }}" class="text-xs text-sky-600">PDF</a>
+          <a href="{{ url_for('billing.bill_detail', bill_id=b.id) }}" class="text-xs text-slate-600 dark:text-slate-300">View</a>
+          {% if current_user.is_admin() %}
+          <form method="POST" action="{{ url_for('billing.send_bill_email', bill_id=b.id) }}">
+            <button class="text-xs text-slate-600 dark:text-slate-300">Email</button>
+          </form>
+          <div x-data>
+            <button type="button" class="text-xs text-emerald-600" @click="$refs['pay{{ b.id }}'].showModal()">Record Payment</button>
+            <dialog x-ref="pay{{ b.id }}" class="rounded-lg p-4 w-72">
+              <form method="POST" action="{{ url_for('billing.record_payment', bill_id=b.id) }}" class="space-y-2 text-sm">
+                <div class="font-semibold">Record Payment — {{ b.bill_number }}</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400">Balance due: ₹{{ "{:,.2f}".format(b.balance_due) }}</div>
+                <input name="amount" type="number" step="0.01" min="0.01" max="{{ b.balance_due }}" placeholder="Amount" required class="border rounded px-2 py-1 w-full dark:border-slate-600">
+                <select name="mode" class="border rounded px-2 py-1 w-full dark:border-slate-600">
+                  <option>UPI</option><option>Cash</option><option>Cheque</option><option>NEFT</option>
+                </select>
+                <input name="reference_no" placeholder="Reference No." class="border rounded px-2 py-1 w-full dark:border-slate-600">
+                <div class="flex justify-end gap-2 pt-2">
+                  <button type="button" @click="$refs['pay{{ b.id }}'].close()" class="text-xs px-3 py-1 bg-slate-100 rounded dark:bg-slate-700">Cancel</button>
+                  <button class="text-xs px-3 py-1 bg-[#1e3a5f] text-white rounded">Save</button>
+                </div>
+              </form>
+            </dialog>
+          </div>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="p-4 text-slate-400 text-center">No bills found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

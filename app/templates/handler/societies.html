@@ -1,0 +1,38 @@
+{% extends "handler/base_handler.html" %}
+{% block title %}Societies{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">All Societies</h1>
+<div class="sb-card bg-white rounded-xl shadow overflow-x-auto">
+  <table class="w-full text-sm">
+    <thead class="bg-slate-100 text-left">
+      <tr><th class="p-2">Name</th><th>Primary Admin</th><th>Users</th><th>Flats</th><th>Registered</th><th>Status</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for s in societies %}
+      <tr class="border-b">
+        <td class="p-2 font-medium">{{ s.name }}</td>
+        <td>{{ stats[s.id].admin.name if stats[s.id].admin else "—" }}<br>
+          <span class="text-xs text-slate-400">{{ stats[s.id].admin.email if stats[s.id].admin else "" }}</span>
+        </td>
+        <td>{{ stats[s.id].users }}</td>
+        <td>{{ stats[s.id].flats }}</td>
+        <td>{{ s.created_at.strftime('%d %b %Y') }}</td>
+        <td>
+          <span class="px-2 py-0.5 rounded text-xs {{ 'bg-emerald-100 text-emerald-700' if s.is_active else 'bg-red-100 text-red-700' }}">
+            {{ "Active" if s.is_active else "Disabled" }}
+          </span>
+        </td>
+        <td>
+          <form method="POST" action="{{ url_for('handler.toggle_society_active', society_id=s.id) }}"
+                onsubmit="return confirm('{{ 'Disable' if s.is_active else 'Re-enable' }} {{ s.name }}?');">
+            <button class="text-xs bg-slate-100 rounded px-2 py-1">Toggle</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="p-4 text-center text-slate-400">No societies yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

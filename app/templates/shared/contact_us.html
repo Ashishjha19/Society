@@ -1,0 +1,36 @@
+{% extends "shared/base.html" %}
+{% block title %}Contact Us{% endblock %}
+{% block content %}
+<div class="max-w-lg mx-auto">
+  <h1 class="text-2xl font-bold mb-2 dark:text-white">Contact Us</h1>
+  {% if current_user.is_authenticated and current_user.society %}
+  <div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow p-4 mb-6 text-sm">
+    <div class="font-semibold dark:text-white">{{ current_user.society.name }}</div>
+    {% if current_user.society.address %}<div class="text-slate-500 dark:text-slate-400 mt-1">{{ current_user.society.address }}</div>{% endif %}
+    {% if current_user.society.contact_email %}<div class="text-slate-500 dark:text-slate-400 mt-1">✉️ {{ current_user.society.contact_email }}</div>{% endif %}
+    {% if current_user.society.contact_phone %}<div class="text-slate-500 dark:text-slate-400 mt-1">📞 {{ current_user.society.contact_phone }}</div>{% endif %}
+  </div>
+  {% endif %}
+
+  <div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow p-5">
+    <h2 class="font-semibold mb-3 dark:text-white">Send a Message</h2>
+    <form method="POST" class="space-y-3 text-sm">
+      <div>
+        <label class="text-sm font-medium dark:text-slate-200">Your Name</label>
+        <input name="name" value="{{ current_user.name if current_user.is_authenticated else '' }}" required
+               class="mt-1 w-full border rounded px-3 py-2 dark:bg-slate-700 dark:border-slate-600 dark:text-white">
+      </div>
+      <div>
+        <label class="text-sm font-medium dark:text-slate-200">Your Email</label>
+        <input name="email" type="email" value="{{ current_user.email if current_user.is_authenticated else '' }}" required
+               class="mt-1 w-full border rounded px-3 py-2 dark:bg-slate-700 dark:border-slate-600 dark:text-white">
+      </div>
+      <div>
+        <label class="text-sm font-medium dark:text-slate-200">Message</label>
+        <textarea name="message" rows="5" required class="mt-1 w-full border rounded px-3 py-2 dark:bg-slate-700 dark:border-slate-600 dark:text-white"></textarea>
+      </div>
+      <button class="bg-[#1e3a5f] text-white rounded px-6 py-2 text-sm font-semibold">Send Message</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

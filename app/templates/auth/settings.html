@@ -1,0 +1,22 @@
+{% extends "shared/base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6 dark:text-white">Settings</h1>
+
+<div class="grid md:grid-cols-3 gap-4 mb-6 text-sm">
+  <a href="{{ url_for('auth.profile') }}" class="sb-card bg-white dark:bg-slate-800 dark:text-white shadow rounded-xl px-4 py-3 text-center font-medium">Account Details</a>
+  <a href="{{ url_for('auth.security') }}" class="sb-card bg-white dark:bg-slate-800 dark:text-white shadow rounded-xl px-4 py-3 text-center font-medium">Security</a>
+  <a href="{{ url_for('auth.settings') }}" class="bg-[#1e3a5f] text-white rounded-xl px-4 py-3 text-center font-medium">Settings</a>
+</div>
+
+<div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow p-5 max-w-lg">
+  <h2 class="font-semibold mb-4 dark:text-white">Notifications</h2>
+  <form method="POST" class="space-y-3 text-sm">
+    <label class="flex items-center gap-2 dark:text-slate-200">
+      <input type="checkbox" name="email_notifications" {{ 'checked' if current_user.email_notifications else '' }}>
+      Email me about new bills, grievance updates, and society notices
+    </label>
+    <button class="bg-[#1e3a5f] text-white rounded px-6 py-2 text-sm font-semibold">Save Settings</button>
+  </form>
+</div>
+{% endblock %}

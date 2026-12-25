@@ -1,0 +1,123 @@
+{% extends "shared/base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto mt-6 grid md:grid-cols-2 gap-6">
+
+  <!-- Login card with Society / Website Handler tabs -->
+  <div x-data="{ tab: 'society' }" class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow p-6 h-fit">
+    <div class="flex justify-center mb-4">
+      <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo" class="h-16">
+    </div>
+    <h1 class="text-xl font-bold text-[#1e3a5f] dark:text-sky-300 mb-4 text-center">SocietyByLaw</h1>
+
+    <div class="flex border-b dark:border-slate-600 mb-5 text-sm font-medium">
+      <button @click="tab = 'society'" :class="tab === 'society' ? 'border-b-2 border-[#1e3a5f] dark:border-sky-400 text-[#1e3a5f] dark:text-sky-300' : 'text-slate-400 dark:text-slate-500'"
+              class="flex-1 pb-2">🏢 Society Login</button>
+      <button @click="tab = 'handler'" :class="tab === 'handler' ? 'border-b-2 border-[#4c1d95] text-[#4c1d95] dark:text-violet-300' : 'text-slate-400 dark:text-slate-500'"
+              class="flex-1 pb-2">🛠️ Website Handler</button>
+    </div>
+
+    <!-- Society Login -->
+    <div x-show="tab === 'society'" x-cloak>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mb-4 text-center">Sign in to your society's account</p>
+      <form method="POST" action="{{ url_for('auth.login') }}" class="space-y-4" x-data="{ showPw: false }">
+        {{ form.hidden_tag() }}
+        <div>
+          <label class="text-sm font-medium dark:text-slate-200">Society Name</label>
+          {{ form.society_name(class="mt-1 w-full border rounded px-3 py-2 text-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white", placeholder="e.g. Sample Co-operative Housing Society") }}
+        </div>
+        <div>
+          <label class="text-sm font-medium dark:text-slate-200">Email</label>
+          {{ form.email(class="mt-1 w-full border rounded px-3 py-2 text-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white") }}
+          {% for error in form.email.errors %}<p class="text-red-500 text-xs mt-1">{{ error }}</p>{% endfor %}
+        </div>
+        <div>
+          <label class="text-sm font-medium dark:text-slate-200">Password</label>
+          <div class="relative mt-1">
+            {{ form.password(class="w-full border rounded px-3 py-2 text-sm pr-16 dark:bg-slate-700 dark:border-slate-600 dark:text-white", **{"x-bind:type": "showPw ? 'text' : 'password'"}) }}
+            <button type="button" @click="showPw = !showPw"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-sky-600 dark:text-sky-400 font-medium">
+              <span x-text="showPw ? 'Hide' : 'Show'"></span>
+            </button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between">
+          <label class="flex items-center gap-2 text-sm dark:text-slate-300">
+            {{ form.remember() }} Remember me
+          </label>
+          <a href="{{ url_for('auth.forgot_password') }}" class="text-sm text-sky-600 dark:text-sky-400 font-medium">Forgot password?</a>
+        </div>
+        {{ form.submit(class="w-full bg-[#1e3a5f] text-white rounded py-2 text-sm font-semibold") }}
+      </form>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-4 text-center">
+        New member? <a href="{{ url_for('auth.register') }}" class="text-sky-600 font-medium">Join your society</a>
+      </p>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 text-center">
+        New society? <a href="{{ url_for('auth.register_society') }}" class="text-sky-600 font-medium">Register your society</a>
+      </p>
+    </div>
+
+    <!-- Website Handler Login -->
+    <div x-show="tab === 'handler'" x-cloak>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mb-4 text-center">Platform administration — not for society members or admins.</p>
+      <form method="POST" action="{{ url_for('handler.login') }}" class="space-y-4" x-data="{ showPw: false }">
+        <div>
+          <label class="text-sm font-medium dark:text-slate-200">Email</label>
+          <input name="email" type="email" required class="mt-1 w-full border rounded px-3 py-2 text-sm dark:bg-slate-700 dark:border-slate-600 dark:text-white">
+        </div>
+        <div>
+          <label class="text-sm font-medium dark:text-slate-200">Password</label>
+          <div class="relative mt-1">
+            <input name="password" required class="w-full border rounded px-3 py-2 text-sm pr-16 dark:bg-slate-700 dark:border-slate-600 dark:text-white"
+                   :type="showPw ? 'text' : 'password'">
+            <button type="button" @click="showPw = !showPw"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-violet-600 dark:text-violet-400 font-medium">
+              <span x-text="showPw ? 'Hide' : 'Show'"></span>
+            </button>
+          </div>
+        </div>
+        <button class="w-full bg-[#4c1d95] text-white rounded py-2 text-sm font-semibold">Sign in as Website Handler</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Contact Us + Payment Chart -->
+  <div class="space-y-6">
+    <div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow p-6">
+      <h2 class="font-semibold text-lg mb-2 dark:text-slate-100">📩 Contact Us</h2>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mb-3">
+        For website/platform issues, requesting a <b>new society registration</b> (registration key),
+        or billing questions:
+      </p>
+      <a href="{{ url_for('contact_us') }}"
+         class="inline-block bg-[#1e3a5f] text-white text-sm rounded px-4 py-2">Send a Message</a>
+      <p class="text-xs text-slate-400 dark:text-slate-500 mt-3">
+        Already a society admin? Use your society's own Contact Us from inside the app instead —
+        this one reaches the platform team directly.
+      </p>
+    </div>
+
+    <div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow p-6">
+      <h2 class="font-semibold text-lg mb-3 dark:text-slate-100">💳 Payment Chart</h2>
+      {% if pricing_plans %}
+      <table class="w-full text-sm">
+        <thead class="text-left text-slate-500 dark:text-slate-400 border-b dark:border-slate-700">
+          <tr><th class="py-1.5">Plan</th><th>Billing Cycle</th><th class="text-right">Price</th></tr>
+        </thead>
+        <tbody>
+          {% for p in pricing_plans %}
+          <tr class="border-b last:border-0 dark:border-slate-700">
+            <td class="py-1.5 dark:text-slate-200 font-medium">{{ p.name }}</td>
+            <td class="dark:text-slate-300">{{ p.billing_cycle_months }} month(s)</td>
+            <td class="text-right dark:text-slate-200">₹{{ "{:,.0f}".format(p.price) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="text-sm text-slate-400 dark:text-slate-500">Pricing information isn't available yet — contact us above for details.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

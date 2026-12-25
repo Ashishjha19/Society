@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}SocietyByLaw{% endblock %} | {{ SOCIETY_NAME }}</title>
+
+  <!-- Apply theme class BEFORE Tailwind loads, to avoid a flash of the wrong theme -->
+  <script>
+    (function () {
+      var pref = {{ (current_user.theme_preference.value if current_user.is_authenticated else 'system') | tojson }};
+      var isDark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.classList.toggle('dark', isDark);
+    })();
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // IMPORTANT: this must run AFTER the CDN <script> above, not before — the
+    // `tailwind` global object doesn't exist until that script has loaded, so
+    // setting `tailwind.config` any earlier is silently ignored and Tailwind
+    // falls back to its default darkMode:'media' (which only follows the OS
+    // setting and completely ignores our manual class toggle above).
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+  <!-- PWA: installable as an app on mobile/desktop, in addition to being a normal website -->
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+  <meta name="theme-color" content="#1e3a5f">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SocietyByLaw">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+  <style>
+    [x-cloak] { display: none !important; }
+
+    :root {
+      --sb-accent: #1e3a5f;
+      --sb-accent-2: #0ea5e9;
+    }
+
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    /* Smooth, consistent repaint when switching Light/Dark/Auto — applied to
+       every card/table/nav surface instead of relying on the browser's
+       instant, jarring default class-swap repaint. */
+    nav, main, footer,
+    .bg-white, .dark\:bg-slate-800, .dark\:bg-slate-700,
+    .bg-slate-50, .bg-slate-100, .bg-slate-200,
+    table, tr, th, td {
+      transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.25s ease;
+    }
+
+    /* Animated aurora backdrop — soft, slow-drifting colour blobs behind the
+       page content. Different palettes per theme, always subtle so text
+       stays the focus. Fixed + behind everything, ignores clicks. */
+    .sb-aurora { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+    .sb-aurora span {
+      position: absolute; border-radius: 9999px; filter: blur(70px);
+      opacity: 0.35; animation: sb-drift 22s ease-in-out infinite alternate;
+    }
+    .sb-aurora span:nth-child(1) { width: 32rem; height: 32rem; top: -10rem; left: -8rem; background: #38bdf8; animation-delay: 0s; }
+    .sb-aurora span:nth-child(2) { width: 28rem; height: 28rem; bottom: -10rem; right: -6rem; background: #818cf8; animation-delay: 4s; }
+    .sb-aurora span:nth-child(3) { width: 22rem; height: 22rem; top: 30%; right: 20%; background: #34d399; animation-delay: 8s; opacity: 0.18; }
+    .dark .sb-aurora span { opacity: 0.16; filter: blur(90px); }
+    .dark .sb-aurora span:nth-child(1) { background: #0ea5e9; }
+    .dark .sb-aurora span:nth-child(2) { background: #6366f1; }
+    .dark .sb-aurora span:nth-child(3) { background: #10b981; }
+
+    @keyframes sb-drift {
+      0%   { transform: translate(0, 0) scale(1); }
+      50%  { transform: translate(3%, 4%) scale(1.08); }
+      100% { transform: translate(-3%, -2%) scale(0.96); }
+    }
+
+    /* Page content: gentle fade + rise on load */
+    @keyframes sb-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    main { animation: sb-rise 0.35s ease both; }
+
+    /* Reusable hover-lift for cards. Applied via the sb-card class. */
+    .sb-card { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .sb-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.18); }
+    .dark .sb-card:hover { box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.45); }
+
+    /* Buttons: subtle press/hover feedback, applied broadly via [type=submit]
+       and .sb-btn without needing to touch every template by hand. */
+    button, [type="submit"], .sb-btn {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    }
+    button:hover, [type="submit"]:hover, .sb-btn:hover { filter: brightness(1.06); }
+    button:active, [type="submit"]:active, .sb-btn:active { transform: scale(0.97); }
+
+    /* Nav logo: gentle wiggle/scale on hover */
+    .sb-logo { transition: transform 0.3s ease; }
+    .sb-logo:hover { transform: rotate(-6deg) scale(1.08); }
+
+    /* Nav link underline sweep */
+    .sb-nav-link { position: relative; }
+    .sb-nav-link::after {
+      content: ""; position: absolute; left: 0; bottom: -4px; height: 2px; width: 0;
+      background: #38bdf8; transition: width 0.25s ease;
+    }
+    .sb-nav-link:hover::after { width: 100%; }
+
+    /* Approvals badge: gentle attention-pulse when there's something pending */
+    @keyframes sb-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+    .sb-badge-pulse { animation: sb-pulse 1.8s ease-in-out infinite; }
+
+    /* Animated counters (dashboard KPIs) fade in as they count up */
+    .sb-counter { display: inline-block; }
+  </style>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/service-worker.js', { scope: '/' }).catch(() => {});
+      });
+    }
+  </script>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col">
+<div class="sb-aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+
+{% if current_user.is_authenticated %}
+<nav class="bg-[#1e3a5f]/95 backdrop-blur text-white sticky top-0 z-40" x-data="{ mobileOpen: false }">
+  <div class="max-w-7xl mx-auto px-4">
+    <div class="flex items-center justify-between h-14">
+      <a href="{{ url_for('admin.dashboard') }}" class="flex items-center gap-2 font-bold text-lg tracking-tight shrink-0">
+        <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo" class="sb-logo h-8 w-8 rounded-full object-cover bg-white">
+        <span class="hidden sm:inline">SocietyByLaw</span>
+      </a>
+      <span class="hidden lg:inline text-xs text-slate-300 truncate max-w-[220px]">{{ SOCIETY_NAME }}</span>
+
+      <button class="md:hidden" @click="mobileOpen = !mobileOpen">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+
+      <!-- Desktop cascading menu -->
+      <div class="hidden md:flex items-center gap-4 text-sm">
+        <a href="{{ url_for('admin.dashboard') }}" class="sb-nav-link hover:text-sky-300">Dashboard</a>
+
+        {% if current_user.is_admin() %}
+        <!-- Users ▾ : Manage Accounts, Bills, Rates, Flats, Layouts, Grievances, Defaulters -->
+        <div class="relative" x-data="{ open: false }" @click.outside="open = false">
+          <button @click="open = !open" class="sb-nav-link hover:text-sky-300 flex items-center gap-1">
+            Users <span class="text-xs" x-text="open ? '▴' : '▾'"></span>
+          </button>
+          <div x-show="open" x-cloak x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 scale-95 -translate-y-1" x-transition:enter-end="opacity-100 scale-100 translate-y-0" x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" class="absolute left-0 mt-2 w-48 bg-white text-slate-700 rounded-lg shadow-lg py-1 text-sm z-50 dark:bg-slate-800 dark:text-slate-200">
+            <a href="{{ url_for('admin.users') }}" class="block px-4 py-2 hover:bg-slate-100">Manage Accounts</a>
+            <div class="border-t my-1 dark:border-slate-700"></div>
+            <a href="{{ url_for('billing.list_bills') }}" class="block px-4 py-2 hover:bg-slate-100">Bills</a>
+            <a href="{{ url_for('billing.monthly_statement') }}" class="block px-4 py-2 hover:bg-slate-100">Monthly Statement</a>
+            <a href="{{ url_for('maintenance.slabs') }}" class="block px-4 py-2 hover:bg-slate-100">Rates</a>
+            <a href="{{ url_for('admin.flats') }}" class="block px-4 py-2 hover:bg-slate-100">Flats</a>
+            <a href="{{ url_for('maintenance.layouts') }}" class="block px-4 py-2 hover:bg-slate-100">Layouts</a>
+            <a href="{{ url_for('grievance.list_grievances') }}" class="block px-4 py-2 hover:bg-slate-100">Grievances / Complaints</a>
+            <a href="{{ url_for('billing.defaulter_report') }}" class="block px-4 py-2 hover:bg-slate-100">Defaulters</a>
+            <a href="{{ url_for('accounting.reports_home') }}" class="block px-4 py-2 hover:bg-slate-100">Reports</a>
+          </div>
+        </div>
+
+        <!-- Accounting ▾ : Chart of Accounts, Journal Entries, Trial Balance, Billing, Payments, Vendors -->
+        <div class="relative" x-data="{ open: false }" @click.outside="open = false">
+          <button @click="open = !open" class="sb-nav-link hover:text-sky-300 flex items-center gap-1">
+            Accounting <span class="text-xs" x-text="open ? '▴' : '▾'"></span>
+          </button>
+          <div x-show="open" x-cloak x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 scale-95 -translate-y-1" x-transition:enter-end="opacity-100 scale-100 translate-y-0" x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" class="absolute left-0 mt-2 w-56 bg-white text-slate-700 rounded-lg shadow-lg py-1 text-sm z-50 dark:bg-slate-800 dark:text-slate-200">
+            <a href="{{ url_for('accounting.chart_of_accounts') }}" class="block px-4 py-2 hover:bg-slate-100">Chart of Accounts</a>
+            <a href="{{ url_for('accounting.journal_entries') }}" class="block px-4 py-2 hover:bg-slate-100">Journal Entries</a>
+            <a href="{{ url_for('accounting.trial_balance') }}" class="block px-4 py-2 hover:bg-slate-100">Trial Balance</a>
+            <div class="border-t my-1 dark:border-slate-700"></div>
+            <a href="{{ url_for('accounting.run_billing') }}" class="block px-4 py-2 hover:bg-slate-100">Run Monthly Billing</a>
+            <a href="{{ url_for('accounting.record_payment') }}" class="block px-4 py-2 hover:bg-slate-100">Record Payment</a>
+            <a href="{{ url_for('accounting.vendors') }}" class="block px-4 py-2 hover:bg-slate-100">Vendors &amp; Expenses</a>
+            <a href="{{ url_for('accounting.reports_home') }}" class="block px-4 py-2 hover:bg-slate-100">Reports</a>
+          </div>
+        </div>
+        {% else %}
+        <a href="{{ url_for('billing.list_bills') }}" class="sb-nav-link hover:text-sky-300">Bills</a>
+        <a href="{{ url_for('billing.monthly_statement') }}" class="sb-nav-link hover:text-sky-300">Monthly Statement</a>
+        <a href="{{ url_for('grievance.list_grievances') }}" class="sb-nav-link hover:text-sky-300">Grievances / Complaints</a>
+        {% endif %}
+
+        <a href="{{ url_for('chatbot.chat_ui') }}" class="sb-nav-link hover:text-sky-300">ByeLaw AI</a>
+
+        {% if current_user.is_committee() %}
+        <a href="{{ url_for('chatbot.documents_home') }}" class="sb-nav-link hover:text-sky-300">Documents</a>
+        {% endif %}
+
+        {% if current_user.is_admin() %}
+        <!-- Approvals with popup badge -->
+        <div class="relative" x-data="{ open: false }" @click.outside="open = false">
+          <button @click="open = !open" class="hover:text-sky-300 flex items-center gap-1 relative">
+            Approvals
+            {% if pending_approvals_badge > 0 %}
+            <span class="sb-badge-pulse absolute -top-2 -right-3 bg-red-500 text-white text-[10px] leading-none rounded-full h-4 w-4 flex items-center justify-center">
+              {{ pending_approvals_badge }}
+            </span>
+            {% endif %}
+          </button>
+          <div x-show="open" x-cloak x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 scale-95 -translate-y-1" x-transition:enter-end="opacity-100 scale-100 translate-y-0" x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" class="absolute right-0 mt-2 w-72 bg-white text-slate-700 rounded-lg shadow-lg py-2 text-sm z-50 dark:bg-slate-800 dark:text-slate-200">
+            <div class="px-4 pb-2 border-b font-semibold flex items-center justify-between dark:border-slate-700">
+              <span>Pending Approvals</span>
+              <span class="text-xs bg-red-100 text-red-700 rounded-full px-2 py-0.5">{{ pending_approvals_badge }}</span>
+            </div>
+            {% if pending_approvals_preview %}
+            <ul class="max-h-56 overflow-y-auto">
+              {% for p in pending_approvals_preview %}
+              <li class="px-4 py-2 border-b last:border-0 text-xs dark:border-slate-700">
+                <div class="truncate">{{ p.description }}</div>
+                <div class="text-slate-400">by {{ p.requested_by.name }}</div>
+              </li>
+              {% endfor %}
+            </ul>
+            {% else %}
+            <div class="px-4 py-3 text-xs text-slate-400">Nothing pending.</div>
+            {% endif %}
+            <a href="{{ url_for('admin.approvals') }}" class="block px-4 pt-2 text-sky-600 text-xs font-medium">View all →</a>
+          </div>
+        </div>
+        {% endif %}
+
+        <a href="{{ url_for('contact_us') }}" class="sb-nav-link hover:text-sky-300">Contact Us</a>
+
+        <!-- Profile ▾ -->
+        <div class="relative" x-data="{ open: false }" @click.outside="open = false">
+          <button @click="open = !open" class="flex items-center gap-2 hover:text-sky-300">
+            <span class="w-7 h-7 rounded-full bg-sky-500 flex items-center justify-center text-xs font-bold">
+              {{ current_user.name[:1]|upper }}
+            </span>
+            <span class="hidden lg:inline">{{ current_user.name }}</span>
+            <span class="text-xs" x-text="open ? '▴' : '▾'"></span>
+          </button>
+          <div x-show="open" x-cloak x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 scale-95 -translate-y-1" x-transition:enter-end="opacity-100 scale-100 translate-y-0" x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" class="absolute right-0 mt-2 w-56 bg-white text-slate-700 rounded-lg shadow-lg py-1 text-sm z-50 dark:bg-slate-800 dark:text-slate-200">
+            <div class="px-4 py-2 border-b dark:border-slate-700">
+              <div class="font-medium">{{ current_user.name }}</div>
+              <div class="text-xs text-slate-400">{{ current_user.role.value|title }}{% if current_user.is_primary_admin %} · Primary Admin{% endif %}</div>
+            </div>
+            <a href="{{ url_for('auth.profile') }}" class="block px-4 py-2 hover:bg-slate-100">Account Details</a>
+            <a href="{{ url_for('auth.security') }}" class="block px-4 py-2 hover:bg-slate-100">Security</a>
+            <a href="{{ url_for('auth.settings') }}" class="block px-4 py-2 hover:bg-slate-100">Settings</a>
+
+            <div class="px-4 py-2">
+              <div class="text-xs text-slate-400 mb-1">Theme</div>
+              <form method="POST" action="{{ url_for('auth.set_theme') }}" class="flex gap-1">
+                <button name="theme" value="light" class="flex-1 text-xs border rounded py-1 {{ 'bg-slate-800 text-white' if current_user.theme_preference.value == 'light' else '' }} dark:border-slate-600">☀️ Light</button>
+                <button name="theme" value="dark" class="flex-1 text-xs border rounded py-1 {{ 'bg-slate-800 text-white' if current_user.theme_preference.value == 'dark' else '' }} dark:border-slate-600">🌙 Dark</button>
+                <button name="theme" value="system" class="flex-1 text-xs border rounded py-1 {{ 'bg-slate-800 text-white' if current_user.theme_preference.value == 'system' else '' }} dark:border-slate-600">💻 Auto</button>
+              </form>
+            </div>
+
+            <a href="{{ url_for('auth.privacy_policy') }}" class="block px-4 py-2 hover:bg-slate-100">Privacy Policy</a>
+            <div class="border-t my-1 dark:border-slate-700"></div>
+            <a href="{{ url_for('auth.logout') }}" class="block px-4 py-2 text-red-600 hover:bg-red-50">Logout</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile menu -->
+    <div class="md:hidden pb-3 flex flex-col gap-1 text-sm" x-show="mobileOpen" x-cloak>
+      <div class="text-xs text-slate-300 pb-1">{{ SOCIETY_NAME }}</div>
+      <a href="{{ url_for('admin.dashboard') }}" class="py-1">Dashboard</a>
+
+      {% if current_user.is_admin() %}
+      <div class="text-xs text-slate-400 uppercase tracking-wide pt-2">Users</div>
+      <a href="{{ url_for('admin.users') }}" class="py-1 pl-2">Manage Accounts</a>
+      <a href="{{ url_for('billing.list_bills') }}" class="py-1 pl-2">Bills</a>
+      <a href="{{ url_for('billing.monthly_statement') }}" class="py-1 pl-2">Monthly Statement</a>
+      <a href="{{ url_for('maintenance.slabs') }}" class="py-1 pl-2">Rates</a>
+      <a href="{{ url_for('admin.flats') }}" class="py-1 pl-2">Flats</a>
+      <a href="{{ url_for('maintenance.layouts') }}" class="py-1 pl-2">Layouts</a>
+      <a href="{{ url_for('grievance.list_grievances') }}" class="py-1 pl-2">Grievances / Complaints</a>
+      <a href="{{ url_for('billing.defaulter_report') }}" class="py-1 pl-2">Defaulters</a>
+      <div class="text-xs text-slate-400 uppercase tracking-wide pt-2">Accounting</div>
+      <a href="{{ url_for('accounting.chart_of_accounts') }}" class="py-1 pl-2">Chart of Accounts</a>
+      <a href="{{ url_for('accounting.journal_entries') }}" class="py-1 pl-2">Journal Entries</a>
+      <a href="{{ url_for('accounting.trial_balance') }}" class="py-1 pl-2">Trial Balance</a>
+      <a href="{{ url_for('accounting.run_billing') }}" class="py-1 pl-2">Run Monthly Billing</a>
+      <a href="{{ url_for('accounting.record_payment') }}" class="py-1 pl-2">Record Payment</a>
+      <a href="{{ url_for('accounting.vendors') }}" class="py-1 pl-2">Vendors &amp; Expenses</a>
+      <a href="{{ url_for('accounting.reports_home') }}" class="py-1 pl-2">Reports</a>
+      {% else %}
+      <a href="{{ url_for('billing.list_bills') }}" class="py-1">Bills</a>
+      <a href="{{ url_for('billing.monthly_statement') }}" class="py-1">Monthly Statement</a>
+      <a href="{{ url_for('grievance.list_grievances') }}" class="py-1">Grievances / Complaints</a>
+      {% endif %}
+
+      <a href="{{ url_for('chatbot.chat_ui') }}" class="py-1">ByeLaw AI</a>
+      {% if current_user.is_committee() %}
+      <a href="{{ url_for('chatbot.documents_home') }}" class="py-1">Documents</a>
+      {% endif %}
+      {% if current_user.is_admin() %}
+      <a href="{{ url_for('admin.approvals') }}" class="py-1">
+        Approvals {% if pending_approvals_badge > 0 %}<span class="bg-red-500 text-white text-[10px] rounded-full px-1.5 py-0.5 ml-1">{{ pending_approvals_badge }}</span>{% endif %}
+      </a>
+      {% endif %}
+      <a href="{{ url_for('contact_us') }}" class="py-1">Contact Us</a>
+
+      <div class="text-xs text-slate-400 uppercase tracking-wide pt-2">Profile</div>
+      <a href="{{ url_for('auth.profile') }}" class="py-1 pl-2">Account Details</a>
+      <a href="{{ url_for('auth.security') }}" class="py-1 pl-2">Security</a>
+      <a href="{{ url_for('auth.settings') }}" class="py-1 pl-2">Settings</a>
+      <a href="{{ url_for('auth.privacy_policy') }}" class="py-1 pl-2">Privacy Policy</a>
+      <form method="POST" action="{{ url_for('auth.set_theme') }}" class="flex gap-1 pl-2 py-1">
+        <button name="theme" value="light" class="flex-1 text-xs border rounded py-1 dark:border-slate-600">☀️ Light</button>
+        <button name="theme" value="dark" class="flex-1 text-xs border rounded py-1 dark:border-slate-600">🌙 Dark</button>
+        <button name="theme" value="system" class="flex-1 text-xs border rounded py-1 dark:border-slate-600">💻 Auto</button>
+      </form>
+      <a href="{{ url_for('auth.logout') }}" class="py-1 text-red-300">Logout ({{ current_user.name }})</a>
+    </div>
+  </div>
+</nav>
+{% endif %}
+
+<main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="mb-4 space-y-2">
+      {% for category, message in messages %}
+        {% set colors = {
+          'success': 'bg-emerald-50 text-emerald-800 border-emerald-300',
+          'danger': 'bg-red-50 text-red-800 border-red-300',
+          'warning': 'bg-amber-50 text-amber-800 border-amber-300',
+          'info': 'bg-sky-50 text-sky-800 border-sky-300'
+        } %}
+        <div class="border px-4 py-2 rounded text-sm {{ colors.get(category, colors['info']) }} dark:border-slate-600">{{ message }}</div>
+      {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="text-center text-xs text-slate-400 py-4">
+  SocietyByLaw v1.0 — Open Source Housing Society Management &amp; AI ByeLaw Assistant ·
+  Maharashtra Co-operative Societies Act, 1960 compliant ·
+  <a href="{{ url_for('contact_us') }}" class="underline">Contact Us</a>
+  {% if current_user.is_authenticated %} · <a href="{{ url_for('auth.privacy_policy') }}" class="underline">Privacy Policy</a>{% endif %}
+</footer>
+</body>
+</html>

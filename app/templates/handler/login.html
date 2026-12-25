@@ -1,0 +1,22 @@
+{% extends "handler/base_handler.html" %}
+{% block title %}Website Handler Login{% endblock %}
+{% block content %}
+<div class="max-w-sm mx-auto mt-10 sb-card bg-white rounded-xl shadow p-6">
+  <h1 class="text-xl font-bold text-[#4c1d95] mb-1">🛠️ Website Handler Login</h1>
+  <p class="text-sm text-slate-500 mb-6">Platform administration — not for society members or admins.</p>
+  <form method="POST" class="space-y-4">
+    <div>
+      <label class="text-sm font-medium">Email</label>
+      <input name="email" type="email" required class="mt-1 w-full border rounded px-3 py-2 text-sm">
+    </div>
+    <div>
+      <label class="text-sm font-medium">Password</label>
+      <input name="password" type="password" required class="mt-1 w-full border rounded px-3 py-2 text-sm">
+    </div>
+    <button class="w-full bg-[#4c1d95] text-white rounded py-2 text-sm font-semibold">Sign in</button>
+  </form>
+  <p class="text-sm text-slate-500 mt-4 text-center">
+    <a href="{{ url_for('auth.login') }}" class="text-sky-600 font-medium">← Back to Society Login</a>
+  </p>
+</div>
+{% endblock %}

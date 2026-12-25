@@ -1,0 +1,131 @@
+{% extends "shared/base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Users</h1>
+
+{% if current_user.needs_approval_for_changes() %}
+<div class="bg-amber-50 border border-amber-300 text-amber-800 rounded-xl px-4 py-3 mb-6 text-sm dark:border-slate-600">
+  ℹ️ You're a secondary admin. Changing an existing user's role or active/inactive status needs
+  the Primary Admin's approval — your request will be queued instead of applied immediately.
+  Creating new users does not need approval.
+</div>
+{% endif %}
+
+{% if current_user.is_primary_admin and pending %}
+<div class="sb-card bg-white rounded-xl shadow p-4 mb-6 dark:bg-slate-800">
+  <div class="flex items-center justify-between mb-2">
+    <h2 class="font-semibold text-amber-700">⚠️ {{ pending|length }} Pending Approval(s)</h2>
+    <a href="{{ url_for('admin.approvals') }}" class="text-sm text-sky-600">Review all →</a>
+  </div>
+  <ul class="text-sm space-y-1">
+    {% for p in pending[:5] %}
+    <li>{{ p.description }} <span class="text-xs text-slate-400">— requested by {{ p.requested_by.name }}</span></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="sb-card bg-white rounded-xl shadow p-4 mb-6 dark:bg-slate-800">
+  <h2 class="font-semibold mb-3">Add User</h2>
+  <form method="POST" action="{{ url_for('admin.create_user') }}" class="grid grid-cols-2 md:grid-cols-5 gap-3 text-sm">
+    <input name="name" placeholder="Full Name" required class="border rounded px-2 py-1.5 dark:border-slate-600">
+    <input name="email" type="email" placeholder="Email" required class="border rounded px-2 py-1.5 dark:border-slate-600">
+    <input name="phone" placeholder="Phone (optional)" class="border rounded px-2 py-1.5 dark:border-slate-600">
+    <input name="password" type="password" placeholder="Password (min 8 chars, 1 letter + 1 number)" required minlength="8" class="border rounded px-2 py-1.5 dark:border-slate-600">
+    <select name="role" class="border rounded px-2 py-1.5 dark:border-slate-600">
+      {% for r in RoleEnum %}<option value="{{ r.value }}" {% if r.value == 'member' %}selected{% endif %}>{{ r.value|title }}</option>{% endfor %}
+    </select>
+    <button class="col-span-2 md:col-span-5 bg-[#1e3a5f] text-white rounded py-1.5">Create User</button>
+  </form>
+  <p class="text-xs text-slate-400 mt-2">
+    New members won't see any bills until you link them to a Flat/Shop from the
+    <a href="{{ url_for('admin.flats') }}" class="text-sky-600">Flats page</a>.
+  </p>
+</div>
+
+<div x-data="{ open: false }" class="mb-6">
+  <button @click="open = !open" class="text-sm text-sky-600 font-medium mb-2">
+    <span x-text="open ? '▾' : '▸'"></span> Bulk-Add Multiple Users
+  </button>
+  <div x-show="open" x-cloak class="grid md:grid-cols-2 gap-4">
+    <div class="sb-card bg-white rounded-xl shadow p-4 dark:bg-slate-800">
+      <h3 class="font-semibold text-sm mb-2">Paste Rows (CSV format)</h3>
+      <form method="POST" action="{{ url_for('admin.bulk_create_users') }}">
+        <textarea name="bulk_users" rows="6" placeholder="Name,Email,Phone,Password,Role&#10;Priya Shah,priya@example.com,9999999999,Priya@123,member&#10;Raj Mehta,raj@example.com,,,committee"
+                  class="w-full border rounded px-2 py-1.5 text-sm font-mono dark:border-slate-600"></textarea>
+        <p class="text-xs text-slate-400 mt-1">One user per line: Name,Email,Phone,Password,Role. Phone/Password/Role optional — blank password auto-generates one.</p>
+        <button class="mt-2 bg-[#1e3a5f] text-white text-sm rounded px-4 py-1.5">Create All</button>
+      </form>
+    </div>
+    <div class="sb-card bg-white rounded-xl shadow p-4 dark:bg-slate-800">
+      <h3 class="font-semibold text-sm mb-2">Upload Excel (.xlsx)</h3>
+      <form method="POST" action="{{ url_for('admin.bulk_create_users_excel') }}" enctype="multipart/form-data">
+        <input type="file" name="excel_file" accept=".xlsx,.xlsm" required class="w-full text-sm">
+        <p class="text-xs text-slate-400 mt-1">
+          Columns (header row optional): <b>Name | Email | Phone | Password | Role</b>.
+          Role must be one of: {{ RoleEnum.MEMBER.value }}, {{ RoleEnum.COMMITTEE.value }}, {{ RoleEnum.ADMIN.value }} (defaults to member).
+        </p>
+        <button class="mt-2 bg-[#1e3a5f] text-white text-sm rounded px-4 py-1.5">Upload &amp; Create</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<form method="POST" action="{{ url_for('admin.bulk_set_active') }}" x-data="{ checkedCount: 0 }">
+  <div class="sb-card bg-white rounded-xl shadow overflow-x-auto dark:bg-slate-800">
+    <div class="flex items-center justify-between p-3 border-b dark:border-slate-700">
+      <span class="text-sm text-slate-500 dark:text-slate-400" x-text="checkedCount + ' selected'"></span>
+      <div class="flex gap-2">
+        <button type="submit" name="make_active" value="1" x-bind:disabled="checkedCount === 0"
+                class="text-sm bg-emerald-500 disabled:bg-slate-300 text-white rounded px-4 py-1.5">
+          Activate Selected
+        </button>
+        <button type="submit" name="make_active" value="0" x-bind:disabled="checkedCount === 0"
+                class="text-sm bg-slate-500 disabled:bg-slate-300 text-white rounded px-4 py-1.5">
+          Deactivate Selected
+        </button>
+      </div>
+    </div>
+    <table class="w-full text-sm">
+      <thead class="bg-slate-100 text-left dark:bg-slate-700">
+        <tr>
+          <th class="p-2"><input type="checkbox" @click="document.querySelectorAll('.user-cb').forEach(c => c.checked = $event.target.checked); checkedCount = $event.target.checked ? document.querySelectorAll('.user-cb').length : 0"></th>
+          <th>Name</th><th>Email</th><th>Role</th><th>Active</th><th>Change Role</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr class="border-b {{ 'bg-slate-50' if u.is_primary_admin else '' }} dark:border-slate-700">
+          <td class="p-2">
+            {% if not u.is_primary_admin and u.id != current_user.id %}
+            <input type="checkbox" name="user_ids" value="{{ u.id }}" class="user-cb" @change="checkedCount = document.querySelectorAll('.user-cb:checked').length">
+            {% endif %}
+          </td>
+          <td>{{ u.name }} {% if u.is_primary_admin %}<span class="text-xs text-sky-600">(Primary Admin)</span>{% endif %}</td>
+          <td>{{ u.email }}</td>
+          <td><span class="px-2 py-0.5 rounded text-xs bg-slate-100 dark:bg-slate-700">{{ u.role.value }}</span></td>
+          <td>
+            <form method="POST" action="{{ url_for('admin.toggle_active', user_id=u.id) }}">
+              <button {{ 'disabled' if u.is_primary_admin else '' }}
+                class="text-xs px-2 py-0.5 rounded {{ 'bg-emerald-100 text-emerald-700' if u.is_active else 'bg-red-100 text-red-700' }} {{ 'opacity-50 cursor-not-allowed' if u.is_primary_admin else '' }}">
+                {{ "Active" if u.is_active else "Disabled" }}
+              </button>
+            </form>
+          </td>
+          <td>
+            <form method="POST" action="{{ url_for('admin.change_role', user_id=u.id) }}" class="flex gap-2">
+              <select name="role" class="border rounded px-2 py-1 text-xs dark:border-slate-600" {{ 'disabled' if u.is_primary_admin else '' }}>
+                {% for r in RoleEnum %}
+                <option value="{{ r.value }}" {% if u.role == r %}selected{% endif %}>{{ r.value }}</option>
+                {% endfor %}
+              </select>
+              <button class="text-xs bg-slate-200 rounded px-2 dark:bg-slate-600" {{ 'disabled' if u.is_primary_admin else '' }}>Save</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</form>
+{% endblock %}

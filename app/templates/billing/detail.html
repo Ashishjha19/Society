@@ -1,0 +1,94 @@
+{% extends "shared/base.html" %}
+{% block title %}{{ bill.bill_number }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('billing.list_bills') }}" class="text-sm text-sky-600">← Back to bills</a>
+
+<div class="sb-card bg-white rounded-xl shadow p-5 mt-4 dark:bg-slate-800">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-bold">{{ bill.bill_number }}</h1>
+      <div class="text-xs text-slate-500 mt-1 dark:text-slate-400">
+        {{ bill.flat.display_name }} · {{ bill.period_start.strftime('%d %b %Y') }} – {{ bill.period_end.strftime('%d %b %Y') }}
+        · Due {{ bill.due_date.strftime('%d %b %Y') }}
+      </div>
+    </div>
+    <span class="px-3 py-1 rounded-full text-xs {% if bill.status.value == 'paid' %}bg-emerald-100 text-emerald-700 {% elif bill.status.value == 'overdue' %}bg-red-100 text-red-700 {% elif bill.status.value == 'partial' %}bg-sky-100 text-sky-700 {% else %}bg-amber-100 text-amber-700{% endif %}">
+      {{ bill.status.value|title }}
+    </span>
+  </div>
+
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-5">
+    <div>
+      <div class="text-xs text-slate-500 dark:text-slate-400">Total Bill</div>
+      <div class="text-lg font-bold">₹{{ "{:,.2f}".format(bill.total_amount) }}</div>
+    </div>
+    <div>
+      <div class="text-xs text-slate-500 dark:text-slate-400">Total Paid</div>
+      <div class="text-lg font-bold text-emerald-600">₹{{ "{:,.2f}".format(bill.amount_paid) }}</div>
+    </div>
+    <div>
+      <div class="text-xs text-slate-500 dark:text-slate-400">Balance Due</div>
+      <div class="text-lg font-bold {{ 'text-red-600' if bill.balance_due > 0 else 'text-slate-400' }}">
+        ₹{{ "{:,.2f}".format(bill.balance_due) }}
+      </div>
+    </div>
+    <div>
+      <div class="text-xs text-slate-500 dark:text-slate-400">Late Fee Applied</div>
+      <div class="text-lg font-bold">₹{{ "{:,.2f}".format(bill.late_fee_amount) }}</div>
+    </div>
+  </div>
+
+  <div class="mt-5 flex gap-3">
+    <a href="{{ url_for('billing.download_pdf', bill_id=bill.id) }}" class="text-sm bg-slate-100 rounded px-4 py-1.5 dark:bg-slate-700">Download PDF</a>
+    {% if current_user.is_admin() %}
+    <form method="POST" action="{{ url_for('billing.send_bill_email', bill_id=bill.id) }}">
+      <button class="text-sm bg-slate-100 rounded px-4 py-1.5 dark:bg-slate-700">Email to Owner</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="sb-card bg-white rounded-xl shadow p-5 mt-4 dark:bg-slate-800">
+  <h2 class="font-semibold mb-3">Charge Breakdown</h2>
+  <table class="w-full text-sm">
+    <tbody>
+      <tr class="border-b dark:border-slate-700"><td class="py-1.5">Base Maintenance Charges</td><td class="text-right">₹{{ "{:,.2f}".format(bill.base_amount) }}</td></tr>
+      {% for name, amount in (bill.breakage_breakdown_json or {}).items() %}
+      <tr class="border-b dark:border-slate-700"><td class="py-1.5">{{ name }}</td><td class="text-right">₹{{ "{:,.2f}".format(amount) }}</td></tr>
+      {% endfor %}
+      {% if bill.arrears_amount and bill.arrears_amount > 0 %}
+      <tr class="border-b dark:border-slate-700"><td class="py-1.5">Arrears (Previous Dues)</td><td class="text-right">₹{{ "{:,.2f}".format(bill.arrears_amount) }}</td></tr>
+      {% endif %}
+      {% if bill.late_fee_amount and bill.late_fee_amount > 0 %}
+      <tr class="border-b dark:border-slate-700"><td class="py-1.5">Late Fee</td><td class="text-right">₹{{ "{:,.2f}".format(bill.late_fee_amount) }}</td></tr>
+      {% endif %}
+      <tr class="font-bold bg-slate-50 dark:bg-slate-800"><td class="py-1.5">TOTAL PAYABLE</td><td class="text-right">₹{{ "{:,.2f}".format(bill.total_amount) }}</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="sb-card bg-white rounded-xl shadow p-5 mt-4 dark:bg-slate-800">
+  <h2 class="font-semibold mb-3">Payment History</h2>
+  <table class="w-full text-sm">
+    <thead class="bg-slate-100 text-left dark:bg-slate-700">
+      <tr>
+        <th class="p-2">Date &amp; Time</th><th>Mode</th><th>Reference</th>
+        <th class="text-right">Amount Paid</th><th class="text-right">Balance After</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in ledger %}
+      <tr class="border-b dark:border-slate-700">
+        <td class="p-2">{{ row.payment.created_at.strftime('%d %b %Y, %I:%M %p') }}</td>
+        <td>{{ row.payment.mode }}</td>
+        <td>{{ row.payment.reference_no or "—" }}</td>
+        <td class="text-right text-emerald-600">₹{{ "{:,.2f}".format(row.payment.amount) }}</td>
+        <td class="text-right {{ 'text-red-600' if row.running_balance > 0 else 'text-slate-400' }}">₹{{ "{:,.2f}".format(row.running_balance) }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="p-4 text-center text-slate-400">No payments recorded yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

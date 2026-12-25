@@ -1,0 +1,16 @@
+{% extends "shared/base.html" %}
+{% block title %}Verify Code{% endblock %}
+{% block content %}
+<div class="sb-card max-w-sm mx-auto mt-10 bg-white rounded-xl shadow p-6 dark:bg-slate-800">
+  <h1 class="text-xl font-bold text-[#1e3a5f] mb-1">🔒 Two-Step Verification</h1>
+  <p class="text-sm text-slate-500 mb-6 dark:text-slate-400">Enter the 6-digit code from your authenticator app for {{ email }}.</p>
+  <form method="POST" class="space-y-4">
+    <input name="code" inputmode="numeric" pattern="[0-9]*" maxlength="6" autofocus required
+           placeholder="123456" class="w-full border rounded px-3 py-2 text-center text-lg tracking-[0.5em] dark:border-slate-600">
+    <button class="w-full bg-[#1e3a5f] text-white rounded py-2 text-sm font-semibold">Verify</button>
+  </form>
+  <p class="text-sm text-slate-500 mt-4 text-center dark:text-slate-400">
+    <a href="{{ url_for('auth.login') }}" class="text-sky-600 font-medium">← Back to login</a>
+  </p>
+</div>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends "shared/base.html" %}
+{% block title %}Flats{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">Flats &amp; Shops</h1>
+  <a href="{{ url_for('maintenance.layouts') }}" class="text-sm text-sky-600 font-medium">Manage Layouts →</a>
+</div>
+
+<div class="sb-card bg-white rounded-xl shadow p-4 mb-6 dark:bg-slate-800">
+  <h2 class="font-semibold mb-3">Add Flat / Shop</h2>
+  <form method="POST" action="{{ url_for('admin.create_flat') }}" class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+    <input name="wing" placeholder="Wing (A)" class="border rounded px-2 py-1.5 dark:border-slate-600">
+    <input name="flat_no" placeholder="Flat/Shop No." required class="border rounded px-2 py-1.5 dark:border-slate-600">
+    <input name="floor" type="number" placeholder="Floor" class="border rounded px-2 py-1.5 dark:border-slate-600">
+    <select name="unit_type" class="border rounded px-2 py-1.5 dark:border-slate-600">
+      {% for t in UnitTypeEnum %}<option value="{{ t.value }}">{{ t.value|title }}</option>{% endfor %}
+    </select>
+    <select name="bhk_type" class="border rounded px-2 py-1.5 dark:border-slate-600">
+      <option value="na">-- Configuration (BHK) --</option>
+      {% for b in BHKEnum %}{% if b.value != 'na' %}<option value="{{ b.value }}">{{ b.label }}</option>{% endif %}{% endfor %}
+    </select>
+    <input name="carpet_area_sqft" type="number" step="0.01" placeholder="Area (sqft)" class="border rounded px-2 py-1.5 dark:border-slate-600">
+    <select name="owner_id" class="border rounded px-2 py-1.5 dark:border-slate-600">
+      <option value="">-- Owner (optional) --</option>
+      {% for m in members %}<option value="{{ m.id }}">{{ m.name }} ({{ m.email }})</option>{% endfor %}
+    </select>
+    <select name="layout_id" class="border rounded px-2 py-1.5 dark:border-slate-600">
+      <option value="">-- Layout (optional) --</option>
+      {% for l in layouts %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}
+    </select>
+    <button class="col-span-2 md:col-span-4 bg-[#1e3a5f] text-white rounded py-1.5">Add</button>
+  </form>
+  {% if not layouts %}
+  <p class="text-xs text-amber-600 mt-2">
+    No layouts defined yet. <a href="{{ url_for('maintenance.layouts') }}" class="underline">Create one</a>
+    to tag flats with custom rules like Water, Security, Federation, Electricity.
+  </p>
+  {% endif %}
+</div>
+
+<div class="sb-card bg-white rounded-xl shadow overflow-x-auto dark:bg-slate-800">
+  <table class="w-full text-sm">
+    <thead class="bg-slate-100 text-left dark:bg-slate-700">
+      <tr><th class="p-2">Flat</th><th>Type</th><th>Configuration</th><th>Area</th><th>Owner</th><th>Reassign Owner</th><th>Layout</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for f in flats %}
+      <tr class="border-b dark:border-slate-700">
+        <td class="p-2 font-medium">{{ f.display_name }}</td>
+        <td>{{ f.unit_type.value|title }}</td>
+        <td>
+          <form method="POST" action="{{ url_for('admin.edit_flat_bhk', flat_id=f.id) }}" class="flex gap-2">
+            <select name="bhk_type" class="border rounded px-2 py-1 text-xs dark:border-slate-600" onchange="this.form.submit()">
+              {% for b in BHKEnum %}
+              <option value="{{ b.value }}" {% if f.bhk_type == b %}selected{% endif %}>{{ b.label }}</option>
+              {% endfor %}
+            </select>
+          </form>
+        </td>
+        <td>{{ f.carpet_area_sqft }} sqft</td>
+        <td>{{ f.owner.name if f.owner else "—" }}</td>
+        <td>
+          <form method="POST" action="{{ url_for('admin.assign_owner', flat_id=f.id) }}" class="flex gap-2">
+            <select name="owner_id" class="border rounded px-2 py-1 text-xs dark:border-slate-600">
+              <option value="">-- none --</option>
+              {% for m in members %}
+              <option value="{{ m.id }}" {% if f.owner_id == m.id %}selected{% endif %}>{{ m.name }}</option>
+              {% endfor %}
+            </select>
+            <button class="text-xs bg-slate-200 rounded px-2 dark:bg-slate-600">Save</button>
+          </form>
+        </td>
+        <td>
+          <form method="POST" action="{{ url_for('admin.assign_layout', flat_id=f.id) }}" class="flex gap-2">
+            <select name="layout_id" class="border rounded px-2 py-1 text-xs dark:border-slate-600">
+              <option value="">-- none --</option>
+              {% for l in layouts %}
+              <option value="{{ l.id }}" {% if f.layout_id == l.id %}selected{% endif %}>{{ l.name }}</option>
+              {% endfor %}
+            </select>
+            <button class="text-xs bg-slate-200 rounded px-2 dark:bg-slate-600">Save</button>
+          </form>
+        </td>
+        <td>
+          <form method="POST" action="{{ url_for('admin.delete_flat', flat_id=f.id) }}"
+                onsubmit="return confirm('Delete {{ f.display_name }}? This cannot be undone.');">
+            <button class="text-xs text-red-600">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "shared/base.html" %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6 dark:text-white">Profile</h1>
+
+<div class="grid md:grid-cols-3 gap-4 mb-6 text-sm">
+  <a href="{{ url_for('auth.profile') }}" class="bg-[#1e3a5f] text-white rounded-xl px-4 py-3 text-center font-medium">Account Details</a>
+  <a href="{{ url_for('auth.security') }}" class="sb-card bg-white dark:bg-slate-800 dark:text-white shadow rounded-xl px-4 py-3 text-center font-medium">Security</a>
+  <a href="{{ url_for('auth.settings') }}" class="sb-card bg-white dark:bg-slate-800 dark:text-white shadow rounded-xl px-4 py-3 text-center font-medium">Settings</a>
+</div>
+
+<div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow p-5 max-w-lg mb-6">
+  <h2 class="font-semibold mb-4 dark:text-white">Account Details</h2>
+  <form method="POST" class="space-y-4 text-sm">
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">Full Name</label>
+      <input name="name" value="{{ current_user.name }}" required class="mt-1 w-full border rounded px-3 py-2 dark:bg-slate-700 dark:border-slate-600 dark:text-white">
+    </div>
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">Email</label>
+      <input value="{{ current_user.email }}" disabled class="mt-1 w-full border rounded px-3 py-2 bg-slate-100 dark:bg-slate-900 dark:border-slate-600 dark:text-slate-400 text-slate-500 dark:bg-slate-700">
+      <p class="text-xs text-slate-400 mt-1">Contact your Admin to change your email address.</p>
+    </div>
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">Phone</label>
+      <input name="phone" value="{{ current_user.phone or '' }}" class="mt-1 w-full border rounded px-3 py-2 dark:bg-slate-700 dark:border-slate-600 dark:text-white">
+    </div>
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">Society</label>
+      <input value="{{ current_user.society.name }}" disabled class="mt-1 w-full border rounded px-3 py-2 bg-slate-100 dark:bg-slate-900 dark:border-slate-600 dark:text-slate-400 text-slate-500 dark:bg-slate-700">
+    </div>
+    <hr class="border-slate-200 dark:border-slate-600 dark:border-slate-700">
+    <p class="text-xs text-slate-400">Leave blank to keep your current password.</p>
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">Current Password</label>
+      <input type="password" name="current_password" class="mt-1 w-full border rounded px-3 py-2 dark:bg-slate-700 dark:border-slate-600 dark:text-white">
+    </div>
+    <div>
+      <label class="text-sm font-medium dark:text-slate-200">New Password</label>
+      <input type="password" name="new_password" minlength="8" class="mt-1 w-full border rounded px-3 py-2 dark:bg-slate-700 dark:border-slate-600 dark:text-white">
+    </div>
+    <button class="bg-[#1e3a5f] text-white rounded px-6 py-2 text-sm font-semibold">Save Changes</button>
+  </form>
+</div>
+
+<div class="sb-card bg-white dark:bg-slate-800 rounded-xl shadow p-5 max-w-lg mb-6">
+  <h2 class="font-semibold mb-4 dark:text-white">Theme</h2>
+  <form method="POST" action="{{ url_for('auth.set_theme') }}" class="flex gap-3">
+    {% for value, label, icon in [('light','Light','☀️'), ('dark','Dark','🌙'), ('system','Sync with System','🖥️')] %}
+    <button name="theme" value="{{ value }}"
+      class="flex-1 border rounded-xl px-3 py-3 text-sm text-center {{ 'border-[#1e3a5f] bg-[#1e3a5f] text-white' if current_user.theme_preference.value == value else 'border-slate-200 dark:border-slate-600 dark:text-slate-200' }}">
+      <div class="text-lg">{{ icon }}</div>{{ label }}
+    </button>
+    {% endfor %}
+  </form>
+</div>
+
+<div class="max-w-lg">
+  <a href="{{ url_for('auth.privacy_policy') }}" class="text-sm text-sky-600">Privacy Policy →</a>
+</div>
+{% endblock %}
